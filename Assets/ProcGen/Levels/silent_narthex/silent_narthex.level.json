@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "name": "silent_narthex",
+  "seed": 0,
+  "tier": "medium",
+  "bounds": {
+    "w": 16,
+    "h": 7
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWW",
+    "WWGGWWWWWWWWWWWW",
+    "WWPWWWWWWWWWWWWW",
+    "WGGGWWWWWWWWWWWW",
+    "WGGGPPPPGGGGGWWW",
+    "WGGGWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          8,
+          4
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        3,
+        1
+      ],
+      "targets": [
+        "A"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        12,
+        4
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      4
+    ],
+    "cat": [
+      2,
+      4
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "################",
+    "##.1############",
+    "##~#############",
+    "#...############",
+    "#@C.~~~~A...O###",
+    "#...############",
+    "################"
+  ]
+}

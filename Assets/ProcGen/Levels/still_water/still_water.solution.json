@@ -1,0 +1,64 @@
+{
+  "minCost": 3,
+  "steps": [
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        3,
+        2
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        4,
+        2
+      ],
+      "soulsAfter": 8
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        4,
+        2
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        5,
+        2
+      ],
+      "soulsAfter": 7
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        5,
+        2
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        6,
+        2
+      ],
+      "soulsAfter": 6
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        9,
+        1
+      ]
+    },
+    {
+      "op": "EXIT"
+    }
+  ]
+}

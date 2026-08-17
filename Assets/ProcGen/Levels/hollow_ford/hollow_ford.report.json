@@ -1,0 +1,27 @@
+{
+  "tier": "easy",
+  "vectors": {
+    "D1": 4,
+    "D2": 5,
+    "D3": 0,
+    "D4": 1,
+    "D5": 1,
+    "D6": 3,
+    "D7": 4,
+    "D8": 1,
+    "D9": 3,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 4 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - witness diffed op-by-op against intent: identical apart from the solver auto-inserting MOVE_CAT pins between BRIDGE calls (cosmetic). Both required atoms are load-bearing, not tied: THROW_LANE is strictly cheaper than the only alternative (throwing north over the 1-cell connector pit costs 0 vs bridging it for 1, so the honest bridge-only route costs 5 vs the certified 4 - a real 1-soul gap, not a cost tie like parity_undertow_tied_bypass), and GATE_LOCK gate A is the sole connector between the spawn/altar side and the door (rows above/below the row-3 corridor are wall for every column except the single throw/bridge column, so there is no walk-around). Non-bypassable.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

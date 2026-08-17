@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "hushed_gallery",
+  "seed": 0,
+  "tier": "medium",
+  "bounds": {
+    "w": 20,
+    "h": 6
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWGPPGWWWWWW",
+    "WWWWWWWWWWGWWGWWWWWW",
+    "WGGGPPPPGGGGGWGGGGGW",
+    "WWWWWWWWGGGGGGGGWWWW",
+    "WWWWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "B",
+      "cells": [
+        [
+          10,
+          1
+        ]
+      ],
+      "initialClosed": false,
+      "overPit": false
+    },
+    {
+      "id": "D",
+      "cells": [
+        [
+          16,
+          3
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        13,
+        2
+      ],
+      "targets": [
+        "B",
+        "D"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        18,
+        3
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      2,
+      3
+    ],
+    "cat": [
+      3,
+      3
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "####################",
+    "##########B~~.######",
+    "##########.##1######",
+    "#.@C~~~~.....#..D.O#",
+    "########........####",
+    "####################"
+  ]
+}

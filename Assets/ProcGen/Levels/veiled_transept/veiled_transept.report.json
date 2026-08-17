@@ -1,0 +1,27 @@
+{
+  "tier": "medium",
+  "vectors": {
+    "D1": 5,
+    "D2": 3,
+    "D3": 0,
+    "D4": 4,
+    "D5": 1,
+    "D6": 5,
+    "D7": 4,
+    "D8": 1,
+    "D9": 2,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 5 <= soulBudget 8, ledger never negative (enforced by solver)",
+    "V4": "PASS - hand-diffed the certified witness against intent, op-by-op: SACRIFICE_2, PICKUP, THROW_E, MOVE_CAT:7,1, MOVE_GIRL:3,2, SACRIFICE_1, MOVE_CAT:11,5, BRIDGE_12,5, MOVE_CAT:12,5, BRIDGE_13,5, MOVE_CAT:13,5, BRIDGE_14,5, MOVE_GIRL:19,4, EXIT - matches intent's op sequence exactly (only the pinned MOVE_GIRL off-B coordinate differs, 3,2 vs the drafted 2,5, both equally satisfy the anti-crush precondition). Both must_use atoms are structurally load-bearing: (1) OVER_PIT_GATE - gate A starts CLOSED over=PIT (3 cells, cols 12-14) and the witness contains three BRIDGE ops after SACRIFICE_1 opens it, so both the open-then-bridge steps are genuinely exercised, not skippable (rows 4/6 are walled at cols 12-14, forming a single-file throat with no detour); (2) GIRL_INTERLOCK - gate B (initial=OPEN) sits at the girl's mandatory throw-launch cell (3,1), the only ground cell in row 1 west of the pit (row 1 cols 1-2 are walled, per the hollow_reliquary P1 fix, so no alternate launch cell shares the throw alignment); B is wired to altar 1 alongside A and D, so MOVE_GIRL:3,2 (stepping off B) is forced between THROW_E and SACRIFICE_1 by the V8 anti-crush precondition - confirmed not coincidental since the witness has no other reason to move the girl at that point. Non-triviality/bypass check: I explicitly designed this level around a near-miss - an earlier draft (soul_budget 8, single-cell throw gap at col 4) had gate E/altar2 wired as a prerequisite lock costing 1 soul, and the solver's own witness found a cost-TIED bypass (BRIDGE_4,1 instead of THROW_E, skipping altar2/gate E entirely, unusedNonDecoyAltars:['2']) because a 1-cell self-bridge (1 soul) exactly offset the 1-soul altar2 lock it let the cat skip. Fixed by widening the throw gap to 2 pit cells (cols 4-5): now the self-bridge-and-skip-E alternative costs 2 (bridge) + 4 (unavoidable altar1/gate-A chain) = 6 souls, strictly more than the certified route's 5 (1 for altar2/gate E + 0 for the free throw + 4 for altar1/gate-A chain), since THROW cost is always 0 regardless of gap width while BRIDGE scales with pit-cell count. Re-ran -Mode emit after the fix: unusedNonDecoyAltars is now empty, altarsUsedInWitness is ['2','1'], and intentOptimal=true with the witness op list matching intent exactly (not just cost-matching) - both atoms are confirmed load-bearing with no bypass, tied or otherwise.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

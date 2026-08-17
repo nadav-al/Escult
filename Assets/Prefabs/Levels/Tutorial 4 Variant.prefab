@@ -17,7 +17,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 585780448807361714, guid: a42fdfe0962eb4b4f93c87e0efcc6dc0, type: 3}
       propertyPath: m_Name
-      value: Tutorial 4
+      value: Tutorial 4 Variant
       objectReference: {fileID: 0}
     - target: {fileID: 585780448807361714, guid: a42fdfe0962eb4b4f93c87e0efcc6dc0, type: 3}
       propertyPath: m_IsActive

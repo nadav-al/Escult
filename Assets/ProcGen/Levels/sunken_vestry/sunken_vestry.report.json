@@ -1,0 +1,27 @@
+{
+  "tier": "hard",
+  "vectors": {
+    "D1": 8,
+    "D2": 2,
+    "D3": 2,
+    "D4": 5,
+    "D5": 1,
+    "D6": 3,
+    "D7": 7,
+    "D8": 1,
+    "D9": 5,
+    "D10": 1
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 8 <= soulBudget 10, ledger never negative (enforced by solver)",
+    "V4": "PASS - manual witness-vs-intent diff: witness costed-op set {BRIDGE x5 (4,3;5,3;11,3;15,3;16,3), SACRIFICE 1, SACRIFICE 4, SACRIFICE 2, PICKUP, THROW_E} matches the intent's atom usage 1:1 (only free MOVE endpoints differ, e.g. throw launch cell 17,2 vs intended 19,2 - both inside the same open region2 hub, cost-tied and immaterial). All three required atoms are load-bearing: BRIDGE_GAP appears 3x as distinct chokepoint straits (width2+width1+width2), GATE_LOCK 3x (gates A/D/B each closed-by-default across the only corridor, each altar physically elsewhere), PARITY_TWIST via altar1->A and altar2->{A,B} sharing gate A with topologically-forced order (altar2's room is reachable only after gate A opens). altarsUsedInWitness=[1,4,2] and unusedNonDecoyAltars=[] confirm no altar/gate is decorative. The bonus THROW (region2->region3/altar2) is non-bypassable: altar2's pocket (22,1)-(22,2)-column-22 is walled on every side except the pit gap, so there is no walk/bridge detour around it (unlike esn_worked_example's flaw) - the wall backstop at column23,row2 was placed deliberately after tracing every adjacent cell by hand per the twin_altar_maze/quiet_ferry lesson. No THROW_LANE+OVER_PIT_GATE tied-bypass risk (no gate sits over pit here, so parity_undertow_tied_bypass's specific failure mode does not apply). intentOptimal=true confirms no strictly-cheaper route exists either.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

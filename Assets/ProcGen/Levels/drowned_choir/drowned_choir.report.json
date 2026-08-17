@@ -1,0 +1,27 @@
+{
+  "tier": "medium",
+  "vectors": {
+    "D1": 5,
+    "D2": 4,
+    "D3": 0,
+    "D4": 4,
+    "D5": 1,
+    "D6": 3,
+    "D7": 5,
+    "D8": 0,
+    "D9": 2,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 5 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - witness op list (SACRIFICE_1 ... SACRIFICE_2 ... EXIT) matches the intended chain exactly, altarsUsedInWitness=[1,2] confirms both PARITY_TWIST altars are load-bearing. Manual topology check for bypass/tie: gate A is targeted ONLY by altar1 and gate D (the door-side lock) is targeted ONLY by altar2, and both throats are 1-tall walled corridors with no adjacent pit to bridge around (V1 perimeter + P11 throat shape rule out any detour) -- so neither altar can be skipped and the order (1 before 2, since altar2's room is physically behind gate A/B) is topologically forced, not just cost-preferred. Gate B (the shared/parity target) is opened by altar1 and re-closed by altar2 as a genuine, necessary side effect, matching the PARITY_TWIST atom definition. statesVisited=7 means the solver's search was exhaustive/tiny, not truncated, so intentOptimal=true is a real proof of no cheaper OR tied bypass, not just an approximation.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

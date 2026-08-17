@@ -1,0 +1,15 @@
+[
+  {"op": "BRIDGE", "cell": [4, 3]},
+  {"op": "BRIDGE", "cell": [5, 3]},
+  {"op": "SACRIFICE", "altar": "1"},
+  {"op": "BRIDGE", "cell": [11, 3]},
+  {"op": "SACRIFICE", "altar": "4"},
+  {"op": "BRIDGE", "cell": [15, 3]},
+  {"op": "BRIDGE", "cell": [16, 3]},
+  {"op": "PICKUP"},
+  {"op": "MOVE", "actor": "GIRL", "to": [19, 2]},
+  {"op": "THROW", "dir": "E"},
+  {"op": "SACRIFICE", "altar": "2"},
+  {"op": "MOVE", "actor": "GIRL", "to": [23, 4]},
+  {"op": "EXIT"}
+]

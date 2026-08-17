@@ -1,0 +1,27 @@
+{
+  "tier": "medium",
+  "vectors": {
+    "D1": 6,
+    "D2": 3,
+    "D3": 0,
+    "D4": 1,
+    "D5": 1,
+    "D6": 3,
+    "D7": 10,
+    "D8": 1,
+    "D9": 3,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS",
+    "V2": "PASS",
+    "V3": "PASS",
+    "V4": "PASS",
+    "V5": "PASS",
+    "V6": "PASS",
+    "V7": "PASS",
+    "V8": "PASS",
+    "V9": "PASS"
+  },
+  "solutionCount": 1
+}

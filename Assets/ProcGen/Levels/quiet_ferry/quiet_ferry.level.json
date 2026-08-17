@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "quiet_ferry",
+  "seed": 0,
+  "tier": "easy",
+  "bounds": { "w": 14, "h": 7 },
+  "terrain": [
+    "WWWWWWWWWWWWWW",
+    "WWWWWWWWWWGWWW",
+    "WGGGPPPPPGGGGW",
+    "WGGGWWWWWGWWWW",
+    "WGGGGPPPGGGGGW",
+    "WWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWW"
+  ],
+  "gates":  [ { "id": "A", "cells": [[4,4]], "initialClosed": true, "overPit": false } ],
+  "altars": [ { "id": "1", "cell": [10,1], "targets": ["A"] } ],
+  "doors":  [ { "id": "d1", "cell": [12,4] } ],
+  "spawns": { "girl": [2,3], "cat": [1,3], "catInLevel": true },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "##############",
+    "##########1###",
+    "#...~~~~~....#",
+    "#C@.#####.####",
+    "#...A~~~....O#",
+    "##############",
+    "##############"
+  ]
+}

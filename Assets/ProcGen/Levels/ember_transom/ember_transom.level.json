@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "name": "ember_transom",
+  "seed": 0,
+  "tier": "hard",
+  "bounds": {
+    "w": 27,
+    "h": 5
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWWWWWWWGGGWWW",
+    "WWWWWWWGWGWWWGWWWWWGPPGWWWW",
+    "WGGGPPGGGGGGGGGGGPPGGGGGGGW",
+    "WWWWWWWWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "F",
+      "cells": [
+        [
+          21,
+          3
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "G",
+      "cells": [
+        [
+          11,
+          3
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "H",
+      "cells": [
+        [
+          19,
+          2
+        ]
+      ],
+      "initialClosed": false,
+      "overPit": false
+    },
+    {
+      "id": "M",
+      "cells": [
+        [
+          15,
+          3
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "N",
+      "cells": [
+        [
+          23,
+          3
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        21,
+        1
+      ],
+      "targets": [
+        "N"
+      ]
+    },
+    {
+      "id": "2",
+      "cell": [
+        7,
+        2
+      ],
+      "targets": [
+        "G"
+      ]
+    },
+    {
+      "id": "3",
+      "cell": [
+        23,
+        1
+      ],
+      "targets": [
+        "H",
+        "F"
+      ]
+    },
+    {
+      "id": "4",
+      "cell": [
+        13,
+        2
+      ],
+      "targets": [
+        "G",
+        "M"
+      ]
+    },
+    {
+      "id": "5",
+      "cell": [
+        9,
+        2
+      ],
+      "targets": [
+        "G"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        25,
+        3
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      3
+    ],
+    "cat": [
+      2,
+      3
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 10,
+  "decoys": [
+    "5"
+  ],
+  "esn": [
+    "###########################",
+    "#####################1.3###",
+    "#######2#5###4#####H~~.####",
+    "#@C.~~.....G...M.~~..F.N.O#",
+    "###########################"
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "minCost": 8,
+  "steps": [
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        3,
+        3
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        4,
+        3
+      ],
+      "soulsAfter": 9
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        4,
+        3
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        5,
+        3
+      ],
+      "soulsAfter": 8
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        8,
+        4
+      ]
+    },
+    {
+      "op": "SACRIFICE",
+      "altar": "1",
+      "soulsAfter": 7
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        10,
+        3
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        11,
+        3
+      ],
+      "soulsAfter": 6
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        13,
+        4
+      ]
+    },
+    {
+      "op": "SACRIFICE",
+      "altar": "4",
+      "soulsAfter": 5
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        14,
+        3
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        15,
+        3
+      ],
+      "soulsAfter": 4
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        15,
+        3
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        16,
+        3
+      ],
+      "soulsAfter": 3
+    },
+    {
+      "op": "PICKUP"
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        17,
+        2
+      ]
+    },
+    {
+      "op": "THROW",
+      "dir": "E"
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        12,
+        1
+      ]
+    },
+    {
+      "op": "SACRIFICE",
+      "altar": "2",
+      "soulsAfter": 2
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        24,
+        3
+      ]
+    },
+    {
+      "op": "EXIT"
+    }
+  ]
+}

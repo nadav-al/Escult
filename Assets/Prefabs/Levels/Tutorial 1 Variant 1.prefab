@@ -61,11 +61,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1324302208309641869, guid: c5c6c36ea0c772243880e71b4f9ae5db, type: 3}
       propertyPath: m_Name
-      value: Tutorial 1
+      value: Tutorial 1 Variant 1
       objectReference: {fileID: 0}
     - target: {fileID: 1324302208309641869, guid: c5c6c36ea0c772243880e71b4f9ae5db, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2433733594977822737, guid: c5c6c36ea0c772243880e71b4f9ae5db, type: 3}
       propertyPath: m_ColliderPaths.Array.size

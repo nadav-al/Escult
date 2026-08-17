@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "hollow_ford",
+  "seed": 0,
+  "tier": "easy",
+  "bounds": {
+    "w": 17,
+    "h": 5
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWW",
+    "WWWWWGPPPGGWWWWWW",
+    "WWWWWPWWWWWWWWWWW",
+    "WGGGGGGGGGGGGGGGW",
+    "WWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          12,
+          3
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        10,
+        1
+      ],
+      "targets": [
+        "A"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        15,
+        3
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      3
+    ],
+    "cat": [
+      2,
+      3
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "#################",
+    "#####.~~~.1######",
+    "#####~###########",
+    "#@C.........A..O#",
+    "#################"
+  ]
+}

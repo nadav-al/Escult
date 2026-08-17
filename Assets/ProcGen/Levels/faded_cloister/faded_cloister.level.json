@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "faded_cloister",
+  "seed": 0,
+  "tier": "medium",
+  "bounds": {
+    "w": 18,
+    "h": 9
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWWWW",
+    "WGGGGPPGGGPPGGGGGW",
+    "WWWWWWWWPWGWWWWWWW",
+    "WWWWWWWGGGGWWWWWWW",
+    "WWWWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          10,
+          2
+        ],
+        [
+          11,
+          2
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": true
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        7,
+        4
+      ],
+      "targets": [
+        "A"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        16,
+        2
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      2
+    ],
+    "cat": [
+      2,
+      2
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "##################",
+    "##################",
+    "#@C..~~...AA....O#",
+    "########~#.#######",
+    "#######1...#######",
+    "##################",
+    "##################",
+    "##################",
+    "##################"
+  ]
+}

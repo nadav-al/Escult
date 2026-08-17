@@ -95,16 +95,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c52d13c64915974d8127908fdb1a192, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  girl: {fileID: 0}
   girlPos: {x: 0.32, y: 3.05, z: 0}
+  cat: {fileID: 0}
+  isCatInLevel: 1
   catPos: {x: 1.62, y: 2.88, z: 0}
-  isDoorOpen: 0
+  catInteractController: {fileID: 0}
+  catPickupController: {fileID: 0}
   hellTile: {fileID: 11400000, guid: 07db75bcacd1d514b8e27fa90f4d122b, type: 2}
   groundMap: {fileID: 1209610797860251995}
   hellMap: {fileID: 4144719721400744628}
-  girl: {fileID: 0}
-  cat: {fileID: 0}
   gates:
   - {fileID: 2451945516459438020}
+  doors: []
+  altars: []
+  isDoorOpen: 0
 --- !u!1001 &585780447093174121
 PrefabInstance:
   m_ObjectHideFlags: 0

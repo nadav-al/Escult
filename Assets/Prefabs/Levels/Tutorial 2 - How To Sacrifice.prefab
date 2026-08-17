@@ -101,12 +101,15 @@ MonoBehaviour:
   cat: {fileID: 0}
   isCatInLevel: 1
   catPos: {x: 1, y: 4, z: 0}
+  catInteractController: {fileID: 0}
+  catPickupController: {fileID: 0}
   hellTile: {fileID: 11400000, guid: 07db75bcacd1d514b8e27fa90f4d122b, type: 2}
   groundMap: {fileID: 9021000237368937526}
   hellMap: {fileID: 6088129848375050640}
   gates:
   - {fileID: 7339034788295846623}
   doors: []
+  altars: []
   isDoorOpen: 0
 --- !u!114 &2101964555
 MonoBehaviour:
@@ -120,9 +123,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7853ea1f3d78a1d41bf134e48bd5377b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tutorialTextList:
-  - {fileID: 0}
-  - {fileID: 0}
+  tutorialList: []
 --- !u!1001 &5764447010003713426
 PrefabInstance:
   m_ObjectHideFlags: 0

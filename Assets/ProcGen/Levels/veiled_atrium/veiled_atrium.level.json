@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "veiled_atrium",
+  "seed": 0,
+  "tier": "medium",
+  "bounds": { "w": 16, "h": 9 },
+  "terrain": [
+    "WWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWW",
+    "WWGGWWWWWWWWWWWW",
+    "WWPWWWWWWWWWWWWW",
+    "WGGGWWWWWWWWWWWW",
+    "WGGGGPPPPPGGGGGW",
+    "WGGGWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWW"
+  ],
+  "gates":  [ { "id": "A", "cells": [[10,5]], "initialClosed": true, "overPit": false } ],
+  "altars": [ { "id": "1", "cell": [3,2], "targets": ["A"] } ],
+  "doors":  [ { "id": "d1", "cell": [14,5] } ],
+  "spawns": { "girl": [1,5], "cat": [2,5], "catInLevel": true },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "################",
+    "################",
+    "##.1############",
+    "##~#############",
+    "#...############",
+    "#@C..~~~~~A...O#",
+    "#...############",
+    "################",
+    "################"
+  ]
+}

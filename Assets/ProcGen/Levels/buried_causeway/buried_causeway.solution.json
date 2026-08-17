@@ -1,0 +1,129 @@
+{
+  "minCost": 7,
+  "steps": [
+    {
+      "op": "PICKUP"
+    },
+    {
+      "op": "THROW",
+      "dir": "E"
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        15,
+        6
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        16,
+        6
+      ],
+      "soulsAfter": 8
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        16,
+        6
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        17,
+        6
+      ],
+      "soulsAfter": 7
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        17,
+        6
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        18,
+        6
+      ],
+      "soulsAfter": 6
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        20,
+        6
+      ]
+    },
+    {
+      "op": "SACRIFICE",
+      "altar": "2",
+      "soulsAfter": 5
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        21,
+        6
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        22,
+        6
+      ],
+      "soulsAfter": 4
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        22,
+        6
+      ]
+    },
+    {
+      "op": "BRIDGE",
+      "cell": [
+        23,
+        6
+      ],
+      "soulsAfter": 3
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        3,
+        2
+      ]
+    },
+    {
+      "op": "SACRIFICE",
+      "altar": "1",
+      "soulsAfter": 2
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        28,
+        5
+      ]
+    },
+    {
+      "op": "EXIT"
+    }
+  ]
+}

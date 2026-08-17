@@ -931,7 +931,9 @@ namespace Escult.ProcGen
                 statusLeft.text = "saved ESN + artifacts (parse errors — prefab skipped, see Results)";
                 return;
             }
-            var res = EscultPrefabConverter.BuildPrefab(lastParse.Topology);
+            if (lastReport == null || lastReport.Solve == null) SolveNow();
+            int? minCostForBest = lastReport != null && lastReport.Solve != null && lastReport.Solve.Solvable ? (int?)lastReport.Solve.MinCost : null;
+            var res = EscultPrefabConverter.BuildPrefab(lastParse.Topology, minCost: minCostForBest);
             if (!res.Ok)
             {
                 statusLeft.text = "saved ESN + artifacts; prefab FAILED: " + res.Error;
@@ -960,7 +962,7 @@ namespace Escult.ProcGen
                     "Build anyway", "Cancel"))
                 return;
 
-            var res = EscultPrefabConverter.BuildPrefab(lastParse.Topology);
+            var res = EscultPrefabConverter.BuildPrefab(lastParse.Topology, minCost: certified ? (int?)lastReport.Solve.MinCost : null);
             if (!res.Ok)
             {
                 EditorUtility.DisplayDialog("Escult Studio", "Prefab build failed: " + res.Error, "OK");

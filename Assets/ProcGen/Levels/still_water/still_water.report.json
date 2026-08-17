@@ -1,0 +1,27 @@
+{
+  "tier": "easy",
+  "vectors": {
+    "D1": 3,
+    "D2": 6,
+    "D3": 0,
+    "D4": 0,
+    "D5": 0,
+    "D6": 1,
+    "D7": 0,
+    "D8": 0,
+    "D9": 2,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 3 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - the witness (3x BRIDGE across the 4,2/5,2/6,2 pit strait) is the only crossing between the two rooms: the throat is walled top and bottom (rows 1 and 3 are '#' at cols 4-6, per the [[P11]] walled-1-tall-throat shape), so BRIDGE_GAP is structurally non-bypassable \u2014 there is no alternate route to tie or beat, and no altar/gate exists to substitute. Hand-diffed witness vs intent: solver's witness (MOVE_GIRL:9,1 as final step) differs cosmetically from the authored intent (MOVE_CAT:8,1 sidestep + MOVE_GIRL:8,2 + EXIT) only in which door-adjacent cell the Girl parks at; both cost 3 souls via the same 3 bridges, so intentOptimal=true is a real optimum, not a masked bypass.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

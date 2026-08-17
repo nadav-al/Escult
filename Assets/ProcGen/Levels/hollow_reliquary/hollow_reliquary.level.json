@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "name": "hollow_reliquary",
+  "seed": 0,
+  "tier": "hard",
+  "bounds": {
+    "w": 18,
+    "h": 10
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWW",
+    "WGGGGGWWGGWWWWWWWW",
+    "WWWWWGPPGGWWWWWWWW",
+    "WGGGGGPPWGWWWWWWWW",
+    "WWGWWWWGWPPWWWWWWW",
+    "WWGWWWWWGWGWWWWWWW",
+    "WWGWWWWWWWGWWWWWWW",
+    "WWGWWWWWWWWWWWWWWW",
+    "WGGGGGGGGGGGGGGGGW",
+    "WWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          9,
+          4
+        ],
+        [
+          10,
+          4
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": true
+    },
+    {
+      "id": "B",
+      "cells": [
+        [
+          5,
+          2
+        ]
+      ],
+      "initialClosed": false,
+      "overPit": false
+    },
+    {
+      "id": "D",
+      "cells": [
+        [
+          11,
+          8
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        8,
+        1
+      ],
+      "targets": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "2",
+      "cell": [
+        10,
+        6
+      ],
+      "targets": [
+        "D"
+      ]
+    },
+    {
+      "id": "3",
+      "cell": [
+        7,
+        4
+      ],
+      "targets": [
+        "B"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        15,
+        8
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      1
+    ],
+    "cat": [
+      2,
+      1
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 6,
+  "decoys": [
+    "3"
+  ],
+  "esn": [
+    "##################",
+    "#@C...##1.########",
+    "#####B~~..########",
+    "#.....~~#.########",
+    "##.####3#AA#######",
+    "##.#####.#.#######",
+    "##.#######2#######",
+    "##.###############",
+    "#..........D...O.#",
+    "##################"
+  ]
+}

@@ -52,6 +52,7 @@ namespace Escult.ProcGen
                 Rescan();
                 EditorUtility.DisplayDialog("Escult", "Validated all levels — full report in the Console.", "OK");
             }) { text = "Validate all" });
+            tb.Add(new ToolbarButton(InsertAllIntoScene) { text = "Insert all into scene" });
             tb.Add(new ToolbarSpacer());
             countLabel = new Label("") { style = { unityTextAlign = TextAnchor.MiddleLeft } };
             tb.Add(countLabel);
@@ -173,7 +174,7 @@ namespace Escult.ProcGen
                     EditorUtility.DisplayDialog("Escult", "ESN does not parse:\n" + string.Join("\n", parse.Lints.Select(l => l.ToString())), "OK");
                     return;
                 }
-                var res = EscultPrefabConverter.BuildPrefab(parse.Topology);
+                var res = EscultPrefabConverter.BuildPrefab(parse.Topology, minCost: row.MinCost >= 0 ? row.MinCost : (int?)null);
                 Debug.Log(res.Ok ? "Escult: prefab built at " + res.PrefabPath : "Escult: FAILED — " + res.Error);
                 Rescan();
             }) { text = row.PrefabPath == null ? "Build prefab" : "Rebuild prefab" });
@@ -189,6 +190,50 @@ namespace Escult.ProcGen
             }
             e.Add(new Button(() => EditorUtility.RevealInFinder(row.EsnPath)) { text = "Files" });
             return e;
+        }
+
+        /// <summary>Insert every ProcGen level that has a built prefab and isn't already in
+        /// GameManager.levels into the open scene, in one action — the batch counterpart to each
+        /// row's individual "Insert into scene" button.</summary>
+        void InsertAllIntoScene()
+        {
+            var gm = FindObjectOfType<GameManager>(true);
+            if (gm == null)
+            {
+                EditorUtility.DisplayDialog("Escult", "No GameManager in the open scene — open Assets/Scenes/SampleScene.unity first.", "OK");
+                return;
+            }
+            var rows = Scan().Where(r => r.PrefabPath != null).ToList();
+            if (rows.Count == 0)
+            {
+                EditorUtility.DisplayDialog("Escult", "No levels with a built prefab yet.", "OK");
+                return;
+            }
+
+            var so = new SerializedObject(gm);
+            var levelsProp = so.FindProperty("levels");
+            var already = new HashSet<string>();
+            for (int i = 0; i < levelsProp.arraySize; i++)
+            {
+                var lm = levelsProp.GetArrayElementAtIndex(i).objectReferenceValue as LevelManager;
+                if (lm != null) already.Add(lm.gameObject.name);
+            }
+
+            int inserted = 0, skipped = 0, failed = 0;
+            var errors = new List<string>();
+            foreach (var row in rows)
+            {
+                if (already.Contains(row.Name)) { skipped++; continue; }
+                string msg = EscultPrefabConverter.InsertIntoOpenScene(row.PrefabPath);
+                if (msg.StartsWith("ERROR")) { failed++; errors.Add(row.Name + ": " + msg); }
+                else inserted++;
+            }
+
+            Rescan();
+            string summary = $"Inserted {inserted}, already present {skipped}, failed {failed} (of {rows.Count} built prefab(s)).";
+            if (errors.Count > 0) summary += "\n\n" + string.Join("\n", errors);
+            Debug.Log("Escult: Insert all into scene — " + summary);
+            EditorUtility.DisplayDialog("Escult", summary + (inserted > 0 ? "\n\nScene not saved yet — Ctrl+S to keep." : ""), "OK");
         }
 
         // ------------------------------------------------------------------

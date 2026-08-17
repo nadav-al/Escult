@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "buried_causeway",
+  "seed": 0,
+  "tier": "hard",
+  "bounds": {
+    "w": 30,
+    "h": 9
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "WWWGPPGGGGGGGGGWWWWWWWWWWWWWWW",
+    "WWWGWWGWGGGGGGGWWWWWWWWWWWWWWW",
+    "WWWGGWWWGGGGGGGWWWWWWWWWWWWWWW",
+    "WWWGWWWWGGGGGGGWWWWWWWWWWWWWWW",
+    "WGGGGGWWGGGGGGGWWWWWGWWWGGGGGW",
+    "WGGGGGGGGGGGGGGGPPPGGGPPGGGGGW",
+    "WGGGGGWWGGGGGGGWWWWWWWWWGGGGGW",
+    "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          6,
+          6
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "B",
+      "cells": [
+        [
+          3,
+          1
+        ]
+      ],
+      "initialClosed": false,
+      "overPit": false
+    },
+    {
+      "id": "D",
+      "cells": [
+        [
+          22,
+          6
+        ],
+        [
+          23,
+          6
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": true
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        6,
+        2
+      ],
+      "targets": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "2",
+      "cell": [
+        20,
+        5
+      ],
+      "targets": [
+        "D"
+      ]
+    },
+    {
+      "id": "3",
+      "cell": [
+        4,
+        3
+      ],
+      "targets": [
+        "B"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        28,
+        6
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      2,
+      6
+    ],
+    "cat": [
+      3,
+      6
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [
+    "3"
+  ],
+  "esn": [
+    "##############################",
+    "###B~~.........###############",
+    "###.##1#.......###############",
+    "###.3###.......###############",
+    "###.####.......###############",
+    "#.....##.......#####2###.....#",
+    "#.@C..A.........~~~...DD....O#",
+    "#.....##.......#########.....#",
+    "##############################"
+  ]
+}

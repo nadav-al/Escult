@@ -103,6 +103,23 @@ public class GameManager : MonoBehaviour
         return levels[currLevelInd];
     }
 
+    public void PreviousLevel()
+    {
+        if (currLevelInd == 0) return;   // already at the first level
+        Debug.Log(levels[currLevelInd].gameObject.name + ": left via debug Previous Level.");
+        ResetImportantAnimations();
+        levels[currLevelInd].DestroyLevelOutlines();
+        levels[currLevelInd].SetActive(false);
+        cat.GetComponent<CatInteractController>().ResetBridgeList();
+        currLevelInd--;
+        levels[currLevelInd].gameObject.SetActive(true);
+        levels[currLevelInd].StartNewLevel();
+        focusedCharacter = true;
+        ApplyFocusToCharacters();
+        totalTimeTaken += currLevelTimeTaken;
+        currLevelTimeTaken = 0;
+    }
+
     public bool isCatDead()
     {
         return catSouls.IsDead();
@@ -242,4 +259,21 @@ public class GameManager : MonoBehaviour
             ApplyFocusToCharacters();
         }
     }
+
+#if UNITY_EDITOR
+    // Debug-only overlay: current level name + tier, and a button to step back to
+    // the previous level. Self-contained (no scene/prefab wiring needed).
+    void OnGUI()
+    {
+        if (levels == null || currLevelInd < 0 || currLevelInd >= levels.Count) return;
+        LevelManager currLevel = levels[currLevelInd];
+        GUI.Box(new Rect(10, 10, 260, 30), currLevel.gameObject.name + "  [" + currLevel.GetTier() + "]");
+        GUI.enabled = currLevelInd > 0;
+        if (GUI.Button(new Rect(10, 45, 150, 25), "◀ Previous Level"))
+        {
+            PreviousLevel();
+        }
+        GUI.enabled = true;
+    }
+#endif
 }

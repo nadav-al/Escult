@@ -1,0 +1,27 @@
+{
+  "tier": "medium",
+  "vectors": {
+    "D1": 5,
+    "D2": 4,
+    "D3": 0,
+    "D4": 2,
+    "D5": 1,
+    "D6": 3,
+    "D7": 4,
+    "D8": 1,
+    "D9": 3,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 5 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - hand-diffed witness vs intent op-by-op: both are [BRIDGE x4 (4,3)-(7,3), PICKUP, THROW_E, MOVE_GIRL off B, SACRIFICE_1, MOVE_GIRL to door] with only inert free-move differences (witness adds explicit MOVE_CAT pins between consecutive bridges; solver auto-positions the girl at gate B, the sole throw-launch cell, for the THROW commitment instead of pinning it explicitly). Both THROW_LANE (THROW_E) and GIRL_INTERLOCK (girl forced off gate B, wired to altar1 alongside D, before SACRIFICE_1 can fire per V8) are load-bearing in the certified witness, not just the intent. Checked the P12 tied-bypass risk specifically: the only alternate route is Cat self-bridging the 2-cell throw gap (11,1)-(12,1) instead of THROW_E, which would cost 2 souls strictly on top of the unavoidable 4-soul opening strait + 1-soul sacrifice (7 total vs certified minCost 5) and skips nothing else (the sacrifice and door-approach are unavoidable either way) - not a tie, strictly worse by 2, consistent with cinder_loft's dead-end-pocket pattern (no parallel/shared gap with the strait). No bypass found.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

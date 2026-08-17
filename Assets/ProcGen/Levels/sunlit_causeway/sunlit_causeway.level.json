@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "sunlit_causeway",
+  "seed": 0,
+  "tier": "easy",
+  "bounds": { "w": 15, "h": 5 },
+  "terrain": [
+    "WWWWWWWWWWWWWWW",
+    "WGGGWWWGGGWGGGW",
+    "WGGGPPPGGGGGGGW",
+    "WGGGWWWGGGWGGGW",
+    "WWWWWWWWWWWWWWW"
+  ],
+  "gates":  [ { "id": "A", "cells": [[10,2]], "initialClosed": true, "overPit": false } ],
+  "altars": [ { "id": "1", "cell": [8,1], "targets": ["A"] } ],
+  "doors":  [ { "id": "d1", "cell": [13,2] } ],
+  "spawns": { "girl": [1,1], "cat": [1,3], "catInLevel": true },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "###############",
+    "#@..###.1.#...#",
+    "#...~~~...A..O#",
+    "#C..###...#...#",
+    "###############"
+  ]
+}

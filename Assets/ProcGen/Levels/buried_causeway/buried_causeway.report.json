@@ -1,0 +1,27 @@
+{
+  "tier": "hard",
+  "vectors": {
+    "D1": 7,
+    "D2": 2,
+    "D3": 2,
+    "D4": 4,
+    "D5": 1,
+    "D6": 4,
+    "D7": 4,
+    "D8": 1,
+    "D9": 3,
+    "D10": 1
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 7 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - manual witness-vs-intent diff done. Certified witness: [PICKUP, THROW_E, MOVE_CAT:15,6, BRIDGE_16,6, MOVE_CAT:16,6, BRIDGE_17,6, MOVE_CAT:17,6, BRIDGE_18,6, MOVE_CAT:20,6, SACRIFICE_2, MOVE_CAT:21,6, BRIDGE_22,6, MOVE_CAT:22,6, BRIDGE_23,6, MOVE_GIRL:3,2, SACRIFICE_1, MOVE_GIRL:28,5] uses THROW_E (THROW_LANE, load-bearing: the solver reordered cat's chores ahead of the throw-side sacrifice vs. my intent, but never substituted a BRIDGE for the throw), forces MOVE_GIRL:3,2 off gate B before SACRIFICE_1 can legally fire (GIRL_INTERLOCK, anti-crush-enforced, not merely narratively implied), and both GATE_LOCK gates (A via altar1, D via altar2, D also OVER_PIT_GATE) are opened and actually crossed. altarsUsedInWitness=[2,1], unusedNonDecoyAltars=[] confirms decoy 3 is correctly never touched by the optimal path. No cost-tied bypass exists by construction: the B-side pit is 2 cells wide, so a solo Cat self-bridge across it (cost 2) would exceed the 1-soul altar1 sacrifice it could only otherwise skip (P12/[[parity_undertow_tied_bypass]] check), and the altar1 niche is reachable only via that same pit or via gate A's separate corridor, not both at once from a common cell. intentOptimal=true confirms no strictly-cheaper route; this manual check additionally confirms no tied-cost route either.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

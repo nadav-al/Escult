@@ -8,11 +8,17 @@ implementation (verified byte-identical on the levels in Assets/ProcGen/Levels/)
 
 Usage:
   powershell -NoProfile -File solve_esn.ps1 -EsnPath <file> [-MaxCost 30] [-MaxStates 300000]
+                                            [-Intent <solution.json>] [-Mode replay|certify|full]
 #>
 param(
   [Parameter(Mandatory=$true)][string]$EsnPath,
   [int]$MaxCost = 30,
-  [int]$MaxStates = 300000
+  [int]$MaxStates = 300000,
+  [string]$Intent = '',
+  [ValidateSet('replay','certify','full','emit')][string]$Mode = 'full',
+  [string]$Tier = '',
+  [string]$Name = '',
+  [int]$Seed = 0
 )
 
 function Fail($msg){
@@ -29,8 +35,8 @@ $candidates = @()
 $installed = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe" -ErrorAction SilentlyContinue |
              Sort-Object FullName -Descending
 if($installed){ $candidates += @($installed | ForEach-Object { $_.FullName }) }
-foreach($name in @('py','python3','python')){
-  $cmd = Get-Command $name -ErrorAction SilentlyContinue
+foreach($pyName in @('py','python3','python')){
+  $cmd = Get-Command $pyName -ErrorAction SilentlyContinue
   if($cmd -and $cmd.Source -notmatch 'WindowsApps'){ $candidates += $cmd.Source }
 }
 foreach($c in $candidates){
@@ -39,5 +45,10 @@ foreach($c in $candidates){
 }
 if(-not $python){ Fail "no Python 3 interpreter found (looked in $env:LOCALAPPDATA\Programs\Python and PATH); install Python 3 to run the solver" }
 
-& $python $pyScript --esn-path $EsnPath --max-cost $MaxCost --max-states $MaxStates
+$argv = @('--esn-path', $EsnPath, '--max-cost', $MaxCost, '--max-states', $MaxStates, '--mode', $Mode)
+if($Intent){ $argv += @('--intent', $Intent) }
+if($Tier){ $argv += @('--tier', $Tier) }
+if($Name){ $argv += @('--name', $Name) }
+if($Seed){ $argv += @('--seed', $Seed) }
+& $python $pyScript @argv
 exit $LASTEXITCODE

@@ -39,9 +39,24 @@ namespace Escult.ProcGen
         const string GatePrefabPath   = "Assets/Prefabs/TileMaps/Gate.prefab";
         const string AlterPrefabPath  = "Assets/Prefabs/Alter.prefab";
         const string DoorPrefabPath   = "Assets/Prefabs/Door.prefab";
-        // Decorative "souls remaining" panel every shipped level carries (child of the Grid,
-        // sorting layer "Props", fixed top-left placement). Faithfully replicated here.
-        const string BestPanelSpritePath = "Assets/Sprites/Best/Asset 34.png";
+        // "BEST: n" panel every shipped level carries (child of the Grid, sorting layer
+        // "Props", fixed top-left placement) — hand-made levels pick one of 10 digit sprites
+        // (Assets/Sprites/Best/Asset {24..34}.png, digits 9..0) to show soulBudget - minCost,
+        // i.e. the fewest souls the player can finish with left over. Index = digit (0-9).
+        static readonly string[] BestDigitSpriteFiles =
+        {
+            "Asset 34.png", // 0
+            "Asset 33.png", // 1
+            "Asset 32.png", // 2
+            "Asset 31.png", // 3
+            "Asset 30.png", // 4
+            "Asset 29.png", // 5
+            "Asset 28.png", // 6
+            "Asset 26.png", // 7
+            "Asset 25.png", // 8
+            "Asset 24.png", // 9
+        };
+        const string BestPanelSpriteFolder = "Assets/Sprites/Best/";
         static readonly Vector3 BestPanelLocalPos = new Vector3(-2.55f, 4.55f, 0f);
 
         public const string GeneratedPrefabFolder = "Assets/Prefabs/Levels/Generated";
@@ -89,7 +104,14 @@ namespace Escult.ProcGen
         }
 
         /// <summary>Build a playable level prefab from a topology. Returns the saved prefab path.</summary>
-        public static ConvertResult BuildPrefab(Topology t, string prefabPath = null)
+        /// <param name="tier">Optional difficulty tier (e.g. "easy") to stamp onto the LevelManager
+        /// for the in-game debug overlay — callers typically read this from the sibling report.json.</param>
+        /// <param name="minCost">Optional certified minCost (souls to solve optimally) — callers
+        /// typically read this from the sibling solution.json. Combined with the topology's
+        /// soulBudget to pick the correct "BEST: n" digit sprite (n = soulBudget - minCost).
+        /// Null (unsolved/unknown) falls back to "BEST: 0" with a warning, since 0 is always a
+        /// safe lower bound on the true best.</param>
+        public static ConvertResult BuildPrefab(Topology t, string prefabPath = null, string tier = null, int? minCost = null)
         {
             var res = new ConvertResult { Topology = t };
 
@@ -135,7 +157,8 @@ namespace Escult.ProcGen
                 var hell   = NewLayer(hellPrefab);
                 var walls  = NewLayer(wallsPrefab);
 
-                AddBestPanel(gridGo, res);
+                int? bestSlack = minCost.HasValue ? t.SoulBudget - minCost.Value : (int?)null;
+                AddBestPanel(gridGo, res, bestSlack);
 
                 // ---- terrain (Topology.Terrain already has over=PIT gates resolved to 'P') ----
                 for (int i = 0; i < t.N; i++)
@@ -224,6 +247,7 @@ namespace Escult.ProcGen
                 lmSo.FindProperty("groundMap").objectReferenceValue = ground;
                 lmSo.FindProperty("hellMap").objectReferenceValue = hell;
                 lmSo.FindProperty("isDoorOpen").boolValue = true;    // doors list stays empty by design — this must never matter
+                if (!string.IsNullOrEmpty(tier)) lmSo.FindProperty("tier").stringValue = tier;
                 var gatesProp = lmSo.FindProperty("gates");
                 gatesProp.arraySize = t.Gates.Count;
                 for (int k = 0; k < t.Gates.Count; k++)
@@ -248,11 +272,17 @@ namespace Escult.ProcGen
             }
         }
 
-        /// <summary>Add the decorative "BestSoulsRemaining" panel every shipped level has.</summary>
-        static void AddBestPanel(GameObject gridGo, ConvertResult res)
+        /// <summary>Add the "BestSoulsRemaining" panel every shipped level has, showing the fewest
+        /// souls left over on an optimal clear (soulBudget - minCost), clamped to the available
+        /// digit sprites [0-9].</summary>
+        static void AddBestPanel(GameObject gridGo, ConvertResult res, int? bestSlack)
         {
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BestPanelSpritePath);
-            if (sprite == null) { res.Warnings.Add("Best decoration sprite missing: " + BestPanelSpritePath + " — panel skipped"); return; }
+            if (!bestSlack.HasValue)
+                res.Warnings.Add("Best panel: no certified minCost supplied — defaulting to BEST:0 (may not reflect the level's true best; solve it and pass minCost to fix)");
+            int digit = Mathf.Clamp(bestSlack ?? 0, 0, 9);
+            string spritePath = BestPanelSpriteFolder + BestDigitSpriteFiles[digit];
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            if (sprite == null) { res.Warnings.Add("Best decoration sprite missing: " + spritePath + " — panel skipped"); return; }
             var go = new GameObject("BestSoulsRemaining");
             go.transform.SetParent(gridGo.transform, false);
             go.transform.localPosition = BestPanelLocalPos;
@@ -533,6 +563,36 @@ namespace Escult.ProcGen
         //  Menu items
         // =====================================================================
 
+        static readonly System.Text.RegularExpressions.Regex TierRegex =
+            new System.Text.RegularExpressions.Regex("\"tier\"\\s*:\\s*\"([^\"]+)\"");
+        static readonly System.Text.RegularExpressions.Regex MinCostRegex =
+            new System.Text.RegularExpressions.Regex("\"minCost\"\\s*:\\s*(-?\\d+)");
+
+        /// <summary>Best-effort read of the "tier" field from a level's sibling report.json
+        /// (e.g. Levels/foo/foo.report.json next to foo.esn.txt), for stamping onto the
+        /// generated prefab's LevelManager. Returns null if there's no report.json or no
+        /// tier field — hand-authored/pre-pipeline levels simply won't show a tier.</summary>
+        static string TryReadTierFromReport(string esnPath, string name)
+        {
+            string reportPath = Path.Combine(Path.GetDirectoryName(esnPath) ?? "", name + ".report.json");
+            if (!File.Exists(reportPath)) return null;
+            var m = TierRegex.Match(File.ReadAllText(reportPath));
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        /// <summary>Best-effort read of the certified "minCost" field from a level's sibling
+        /// solution.json, for the "BEST: n" panel (n = soulBudget - minCost). Returns null if
+        /// there's no solution.json, no minCost field, or the level was certified unsolvable (-1).</summary>
+        static int? TryReadMinCostFromSolution(string esnPath, string name)
+        {
+            string solutionPath = Path.Combine(Path.GetDirectoryName(esnPath) ?? "", name + ".solution.json");
+            if (!File.Exists(solutionPath)) return null;
+            var m = MinCostRegex.Match(File.ReadAllText(solutionPath));
+            if (!m.Success) return null;
+            int v = int.Parse(m.Groups[1].Value);
+            return v >= 0 ? v : (int?)null;
+        }
+
         [MenuItem("Escult/Convert/ESN File → Level Prefab...")]
         static void MenuEsnToPrefab()
         {
@@ -547,7 +607,7 @@ namespace Escult.ProcGen
                 EditorUtility.DisplayDialog("Escult", "ESN does not parse:\n" + string.Join("\n", parse.Lints), "OK");
                 return;
             }
-            var res = BuildPrefab(parse.Topology);
+            var res = BuildPrefab(parse.Topology, tier: TryReadTierFromReport(path, name), minCost: TryReadMinCostFromSolution(path, name));
             string msg = res.Ok ? "Prefab saved: " + res.PrefabPath : "FAILED: " + res.Error;
             if (res.Warnings.Count > 0) msg += "\n\n" + string.Join("\n", res.Warnings);
             Debug.Log("Escult converter: " + msg);
@@ -578,6 +638,114 @@ namespace Escult.ProcGen
             EditorUtility.DisplayDialog("Escult", msg.Length > 900 ? msg.Substring(0, 900) + "\n… (full report in Console)" : msg, "OK");
         }
 
+        [MenuItem("Escult/Convert/All ESN → Prefabs")]
+        static void MenuAllEsnToPrefabs()
+        {
+            if (!Directory.Exists(EscultCli.LevelsRoot))
+            {
+                EditorUtility.DisplayDialog("Escult", $"No levels folder yet ({EscultCli.LevelsRoot}).", "OK");
+                return;
+            }
+            var files = Directory.GetFiles(EscultCli.LevelsRoot, "*.esn.txt", SearchOption.AllDirectories);
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            if (files.Length == 0)
+            {
+                EditorUtility.DisplayDialog("Escult", $"No *.esn.txt files under {EscultCli.LevelsRoot}.", "OK");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("Escult",
+                    $"Convert all {files.Length} ESN level(s) to prefabs under {GeneratedPrefabFolder}?\n\n"
+                    + "Existing prefabs with the same name will be overwritten.", "Convert All", "Cancel"))
+                return;
+
+            var sb = new StringBuilder();
+            int ok = 0;
+            for (int i = 0; i < files.Length; i++)
+            {
+                string f = files[i];
+                string name = Path.GetFileName(f);
+                name = name.EndsWith(".esn.txt") ? name.Substring(0, name.Length - ".esn.txt".Length) : Path.GetFileNameWithoutExtension(f);
+                EditorUtility.DisplayProgressBar("Escult: ESN → Prefabs", name, (float)i / files.Length);
+
+                var parse = EsnParser.Parse(File.ReadAllText(f), name);
+                if (parse.HasErrors || parse.Topology == null)
+                {
+                    sb.AppendLine($"- {name}: PARSE FAILED — {string.Join("; ", parse.Lints)}");
+                    continue;
+                }
+                var res = BuildPrefab(parse.Topology, tier: TryReadTierFromReport(f, name), minCost: TryReadMinCostFromSolution(f, name));
+                if (res.Ok)
+                {
+                    ok++;
+                    sb.AppendLine($"- {name}: OK → {res.PrefabPath}"
+                        + (res.Warnings.Count > 0 ? "  [" + string.Join("; ", res.Warnings) + "]" : ""));
+                }
+                else
+                {
+                    sb.AppendLine($"- {name}: FAILED — {res.Error}");
+                }
+            }
+            EditorUtility.ClearProgressBar();
+            string msg = $"{ok}/{files.Length} converted.\n\n" + sb;
+            Debug.Log("Escult batch ESN → Prefab:\n" + msg);
+            EditorUtility.DisplayDialog("Escult", msg.Length > 900 ? msg.Substring(0, 900) + "\n… (full report in Console)" : msg, "OK");
+        }
+
+        [MenuItem("Escult/Convert/All Prefabs → ESN")]
+        static void MenuAllPrefabsToEsn()
+        {
+            const string scanRoot = "Assets/Prefabs/Levels";
+            var guids = AssetDatabase.FindAssets("t:Prefab", new[] { scanRoot });
+            var levelPaths = new List<string>();
+            foreach (var guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (go != null && go.GetComponentInChildren<LevelManager>(true) != null)
+                    levelPaths.Add(path);
+            }
+            levelPaths.Sort(StringComparer.OrdinalIgnoreCase);
+            if (levelPaths.Count == 0)
+            {
+                EditorUtility.DisplayDialog("Escult", $"No level prefabs (with a LevelManager) found under {scanRoot}.", "OK");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("Escult",
+                    $"Convert all {levelPaths.Count} level prefab(s) under {scanRoot} to ESN artifacts under {EscultCli.LevelsRoot}?\n\n"
+                    + "Existing ESN artifacts with the same name will be overwritten.", "Convert All", "Cancel"))
+                return;
+
+            var sb = new StringBuilder();
+            int ok = 0;
+            for (int i = 0; i < levelPaths.Count; i++)
+            {
+                string path = levelPaths[i];
+                string name = Path.GetFileNameWithoutExtension(path);
+                EditorUtility.DisplayProgressBar("Escult: Prefabs → ESN", name, (float)i / levelPaths.Count);
+
+                var res = FromPrefabAsset(path);
+                if (!res.Ok)
+                {
+                    sb.AppendLine($"- {name}: FAILED — {res.Error}");
+                    continue;
+                }
+                string esn = EsnParser.ToEsn(res.Topology);
+                string folder = Path.Combine(EscultCli.LevelsRoot, res.Topology.Name);
+                Directory.CreateDirectory(folder);
+                string esnPath = Path.Combine(folder, res.Topology.Name + ".esn.txt");
+                File.WriteAllText(esnPath, esn, new UTF8Encoding(false));
+                EscultCli.Check(esnPath);   // lints, solves, emits level/solution/report.json next to it
+                ok++;
+                sb.AppendLine($"- {name}: OK → {folder}"
+                    + (res.Warnings.Count > 0 ? "  [" + string.Join("; ", res.Warnings) + "]" : ""));
+            }
+            EditorUtility.ClearProgressBar();
+            EscultCli.RefreshIfInsideAssets(EscultCli.LevelsRoot);
+            string msg = $"{ok}/{levelPaths.Count} converted.\n\n" + sb;
+            Debug.Log("Escult batch Prefab → ESN:\n" + msg);
+            EditorUtility.DisplayDialog("Escult", msg.Length > 900 ? msg.Substring(0, 900) + "\n… (full report in Console)" : msg, "OK");
+        }
+
         [MenuItem("Escult/Convert/Insert Level Prefab Into Open Scene...")]
         static void MenuInsertIntoScene()
         {
@@ -588,6 +756,65 @@ namespace Escult.ProcGen
             string msg = InsertIntoOpenScene(rel);
             Debug.Log("Escult converter: " + msg);
             EditorUtility.DisplayDialog("Escult", msg, "OK");
+        }
+
+        [MenuItem("Escult/Convert/Insert All Generated Levels Into Open Scene")]
+        static void MenuInsertAllIntoScene()
+        {
+            var gm = UnityEngine.Object.FindObjectOfType<GameManager>(true);
+            if (gm == null)
+            {
+                EditorUtility.DisplayDialog("Escult", "No GameManager in the open scene — open Assets/Scenes/SampleScene.unity first.", "OK");
+                return;
+            }
+            if (!Directory.Exists(GeneratedPrefabFolder))
+            {
+                EditorUtility.DisplayDialog("Escult", $"No generated prefabs yet ({GeneratedPrefabFolder}). Run \"All ESN → Prefabs\" first.", "OK");
+                return;
+            }
+            var prefabPaths = Directory.GetFiles(GeneratedPrefabFolder, "*.prefab", SearchOption.AllDirectories);
+            Array.Sort(prefabPaths, StringComparer.OrdinalIgnoreCase);
+            if (prefabPaths.Length == 0)
+            {
+                EditorUtility.DisplayDialog("Escult", $"No *.prefab files under {GeneratedPrefabFolder}.", "OK");
+                return;
+            }
+
+            // Skip prefabs whose name already appears in GameManager.levels, so re-running this
+            // is safe and doesn't pile up duplicate level entries.
+            var already = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var levelsProp = new SerializedObject(gm).FindProperty("levels");
+            for (int i = 0; i < levelsProp.arraySize; i++)
+            {
+                var lm = levelsProp.GetArrayElementAtIndex(i).objectReferenceValue as LevelManager;
+                if (lm != null) already.Add(lm.gameObject.name);
+            }
+
+            if (!EditorUtility.DisplayDialog("Escult",
+                    $"Insert all {prefabPaths.Length} generated level prefab(s) into the open scene "
+                    + $"({already.Count} already present will be skipped)?", "Insert All", "Cancel"))
+                return;
+
+            var sb = new StringBuilder();
+            int inserted = 0, skipped = 0;
+            foreach (var abs in prefabPaths)
+            {
+                string rel = FileUtil.GetProjectRelativePath(abs.Replace('\\', '/'));
+                string name = Path.GetFileNameWithoutExtension(abs);
+                if (already.Contains(name))
+                {
+                    skipped++;
+                    sb.AppendLine($"- {name}: skipped (already in GameManager.levels)");
+                    continue;
+                }
+                string msg = InsertIntoOpenScene(rel);
+                if (msg.StartsWith("OK")) inserted++;
+                sb.AppendLine($"- {name}: {msg}");
+            }
+            string summary = $"{inserted} inserted, {skipped} skipped, {prefabPaths.Length} total.\n"
+                            + "Scene not saved yet — Ctrl+S to keep.\n\n" + sb;
+            Debug.Log("Escult batch scene insert:\n" + summary);
+            EditorUtility.DisplayDialog("Escult", summary.Length > 900 ? summary.Substring(0, 900) + "\n… (full report in Console)" : summary, "OK");
         }
     }
 }

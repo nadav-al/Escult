@@ -98,53 +98,84 @@ you are never allowed to *emit* one, because emission is gated on the solver's v
 5. **Write the `.esn.txt` file** to `Assets/ProcGen/Levels/<name>/<name>.esn.txt`:
    the canvas block, exactly one blank line, then the legend block.
 
-6. **Run the reference solver — this step is not optional:**
-   ```
-   powershell -NoProfile -File "Docs/ProcGen/Tools/solve_esn.ps1" -EsnPath "Assets/ProcGen/Levels/<name>/<name>.esn.txt"
-   ```
-   Read the JSON output:
-   - `lint` must be an empty array. Any entry is a real defect — fix it and re-run.
-   - `solvable` must be `true`. If `false` with `error` about "state space exceeded",
-     first suspect an unterminated throw ray or a design too large for exhaustive
-     search (see Known limitation below) before assuming it's provably unsolvable.
-   - `minCost` and `slack` (=`soulBudget - minCost`) must land in the requested
-     tier's band (section 4 table). If not, adjust the chain (add/remove a lock, widen or
-     narrow a gap, add/remove a shared wiring target) and re-run. Do not hand-wave
-     the difficulty numbers — they come from this JSON, not your estimate.
-   - `unusedNonDecoyAltars` must be empty (V6) — either wire it into the solution,
-     wire it as a real decoy, or tag it in `decoys:`.
-   - Compare `witness` to the solution you designed in step 2. If the solver found a
-     *cheaper* route than your intended one, your headline mechanic is bypassable —
-     this is a real design defect at medium tier and above (a bypassable puzzle is
-     not the puzzle you were asked for), not just a curiosity. Close the bypass and
-     re-run.
+6. **Verify with the solver — this step is not optional.** The solver is
+   intent-guided: it consumes the solution you designed in step 2, first as a fast
+   replay gate, then as a bound for exact certification.
 
-7. **Compute the remaining difficulty vectors** not directly emitted by the solver:
-   D4 (wiring degree — count edges and shared targets in the legend), D5 (max times
-   any one altar must fire in the witness), D6 (count of MOVE_GIRL/MOVE_CAT
-   alternations that are load-bearing, i.e. actually required by the witness), D7
-   (grid distance from each altar to its farthest wired target), D9 (count of ground
-   regions separated by pit), D10 (count of `decoys:` entries). Combine with the
-   solver's `minCost`→D1, `slack`→D2, and throw-count in `witness`→D8. State your
-   claimed tier and justify it against the section 4 table.
+   a. **Write your intended solution** to `Assets/ProcGen/Levels/<name>/<name>.intent.json`
+      as a JSON array of witness-format steps, e.g.
+      `["MOVE_CAT:2,3", "SACRIFICE_1", "MOVE_CAT:3,2", "BRIDGE_4,2", "MOVE_GIRL:8,2"]`
+      (MOVE steps are optional pins; commitment steps auto-position within regions).
 
-8. **For trap depth (D3)**, if the level has traps: manually trace what happens if
-   the player enters the trap branch (e.g. fire the decoy altar, or build the bait
-   bridge) — confirm with a second solver run on that post-trap state (you can build
-   a small variant `.esn.txt` with the trap already "sprung," i.e. adjust the
-   relevant `initial=` flags, and confirm it's still `solvable`) that the level is
-   NOT rendered unsolvable, only more expensive. Report how many souls the trap
-   costs a player who falls for it.
+   b. **Inner loop — replay gate (instant):**
+      ```
+      powershell -NoProfile -File "Docs/ProcGen/Tools/solve_esn.ps1" -EsnPath "Assets/ProcGen/Levels/<name>/<name>.esn.txt" -Intent "Assets/ProcGen/Levels/<name>/<name>.intent.json" -Mode replay
+      ```
+      If `verdictLevel` is `intent-rejected`, the `intent` object tells you the exact
+      failing step, the violated precondition, and the state at failure (gates, souls,
+      bridges). Fix the canvas or your solution and re-run. Iterate here — this costs
+      milliseconds per round.
 
-9. **Write the remaining three artifacts** next to the `.esn.txt`, following the
-   exact schemas in `02_Generation_Pipeline.md` section 2.2 and section 2.4:
-   - `<name>.level.json` — compiled `LevelTopology`, with the `esn` field holding
-     the same canvas lines you wrote in step 5 (they must never disagree).
-   - `<name>.solution.json` — the solver's `witness`, reformatted into the
-     `{op, actor/altar/cell, soulsAfter}` step objects from the schema.
-   - `<name>.report.json` — `{tier, vectors: {D1..D10}, checks: {V1..V9: PASS/FAIL},
-     solutionCount}`. Every check must be justified by something you actually did
-     in steps 6–8, not asserted.
+   c. **Before emitting — full certification AND artifact generation, in one call:**
+      run the same command with `-Mode emit -Tier <tier>` (add `-Name <name>` only if
+      it should differ from the esn filename stem). This runs the exact same full
+      search as `-Mode full` *and*, if it certifies, mechanically writes
+      `<name>.level.json`, `<name>.solution.json`, and `<name>.report.json` next to
+      the `.esn.txt` for you — **do not hand-author these three files**; the solver
+      already has every field it needs (terrain, gates, altars, witness, D-vectors)
+      and composing the JSON by hand only burns tokens re-deriving numbers it already
+      computed. This is a deliberate token-saving change (2026-08-16) — hand-authoring
+      was consuming a large share of each design's tool calls.
+      Read the JSON output same as before:
+      - `lint` must be an empty array. Any entry is a real defect — fix it and re-run.
+      - `solvable` must be `true` with `verdictLevel: "certified"` (if it isn't, `emit`
+        refuses to write anything and tells you why — usually the search needs a
+        larger `-MaxStates` or the design genuinely doesn't check out).
+      - `minCost` and `slack` (=`soulBudget - minCost`) must land in the requested
+        tier's band (section 4 table). If not, adjust the chain (add/remove a lock, widen or
+        narrow a gap, add/remove a shared wiring target) and re-run. Do not hand-wave
+        the difficulty numbers — they come from this JSON, not your estimate.
+      - `unusedNonDecoyAltars` must be empty (V6) — either wire it into the solution,
+        wire it as a real decoy, or tag it in `decoys:`.
+      - `intentOptimal` must be `true`. If the solver found a *cheaper* route than your
+        intended one (`cheaperThanIntent` present, `witness` shows the bypass), your
+        headline mechanic is bypassable — this is a real design defect at medium tier
+        and above (a bypassable puzzle is not the puzzle you were asked for), not just
+        a curiosity. Close the bypass and re-run from (b). Note `intentOptimal` only
+        catches *strictly cheaper* bypasses, not cost-tied ones — see
+        `[[parity_undertow_tied_bypass]]` in the library; a manual witness-vs-intent
+        diff is still worth doing for THROW_LANE/OVER_PIT_GATE combos specifically.
+
+7. **Sanity-check the emitted vectors, don't recompute them.** `-Mode emit` already
+   wrote `report.json` with D1/D2/D4/D5/D6/D7/D8/D9/D10 mechanically derived from the
+   solver's own data (the CLI output's `emittedVectors` shows the same numbers). Spot
+   check them against the canvas rather than re-deriving from scratch — they're
+   reliable (D9 in particular is an exact flood-fill of ground cells, more trustworthy
+   than an eyeballed island count). State your claimed tier and justify it against the
+   section 4 table using these numbers.
+
+8. **Fill in the two fields the script deliberately leaves for you** by editing the
+   just-written `report.json` directly (a small `Edit` call, not a rewrite):
+   - `D3` (trap depth) is left `null`. If the level has traps: manually trace what
+     happens if the player enters the trap branch (e.g. fire the decoy altar, or
+     build the bait bridge) — confirm with a second solver run on that post-trap
+     state (you can build a small variant `.esn.txt` with the trap already "sprung,"
+     i.e. adjust the relevant `initial=` flags, and confirm it's still `solvable`)
+     that the level is NOT rendered unsolvable, only more expensive. Set `D3` to how
+     many souls the trap costs a player who falls for it (`0` if no traps).
+   - `checks.V4` is left as a `TODO` string. Do the manual non-triviality check it
+     describes (does the witness actually exercise every required atom; is there a
+     bypass, including a cost-tied one) and replace it with a real `PASS`/`FAIL` plus
+     your justification, per section 3.4's V4 definition.
+   Every other check (V1/V2/V3/V5/V6/V7/V8/V9) is already filled in with a real
+   justification — read them, don't re-derive, but do sanity-check V7 in particular
+   (the mechanical check is a reasonable approximation, not a full state simulation).
+
+9. **The three artifacts are already written** by step 6c (`-Mode emit`) and patched
+   in step 8 — there is nothing left to author from scratch. If `-Mode emit` was
+   unavailable (rare — only when certification doesn't produce a real witness), fall
+   back to hand-writing them per `02_Generation_Pipeline.md` section 2.2 and 2.4
+   schemas, with the `esn` field holding the same canvas lines from step 5.
 
 10. **Report to the user**: the ESN canvas + legend inline (it's compact and this is
     the entire point of the notation — human-readable at a glance), the solver's
@@ -196,12 +227,14 @@ Curation: if you notice ≥3 records teaching the same lesson, distill them into
 single principle in `design_principles.md` (respect its ~80-line cap; keep the
 records themselves — they are append-only history).
 
-## Known limitation of the current solver — be honest with the user about this
+## Solver notes
 
-`solve_esn.ps1` does exhaustive per-cell-move search rather than the commitment-point
-abstraction `02_Generation_Pipeline.md` section 1.3 specifies for production use. It is
-provably correct but can be slow on large or maze-like layouts (a small 11×6 example
-level already visits ~100k states). Keep tutorial/easy/medium levels modest in size;
-if a `hard`/`extreme` design times out or hits the state cap, say so plainly rather
-than declaring the level unsolvable — that error means "search was inconclusive,"
-not "no solution exists."
+`solve_esn.ps1` implements the commitment-point abstraction of
+`02_Generation_Pipeline.md` section 1.3: state counts scale with the level's decision
+structure, not its size (`statesVisited` in the hundreds is normal even for large
+canvases — the old per-cell solver needed ~14k states for a walk-right tutorial).
+Level size is not a solver constraint. Two verdict subtleties remain:
+- `solvable: false` with `verdictLevel: "certified"` is a *proof* of unsolvability.
+- an `error` mentioning "state space exceeded" means "search was inconclusive," not
+  "no solution exists" — with a valid `-Intent` this cannot make the level fail V2,
+  because the replay already proved solvability.

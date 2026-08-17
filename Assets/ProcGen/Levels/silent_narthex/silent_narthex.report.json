@@ -1,0 +1,27 @@
+{
+  "tier": "medium",
+  "vectors": {
+    "D1": 5,
+    "D2": 4,
+    "D3": 0,
+    "D4": 1,
+    "D5": 1,
+    "D6": 3,
+    "D7": 8,
+    "D8": 1,
+    "D9": 3,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 5 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - manual witness-vs-intent diff: witness op list ([MOVE_CAT:3,4, BRIDGE_4,4, MOVE_CAT:4,4, BRIDGE_5,4, MOVE_CAT:5,4, BRIDGE_6,4, MOVE_CAT:6,4, BRIDGE_7,4, PICKUP, MOVE_GIRL:2,3, THROW_N, SACRIFICE_1, MOVE_GIRL:11,4]) matches the intent exactly modulo auto-inserted MOVE_CAT positioning steps between bridges - no bypass. Both must_use atoms are load-bearing: BRIDGE_GAP is the 4-cell pit strait at (4,4)-(7,4), crossed solo by the Cat before the throw (no alternate route to gate A/door exists except across that strait); REMOTE_KEY is realized via THROW_N into the altar niche at (3,1), reachable only by throw or by bridging the single pit cell at (2,2) - checked the cost-tied-bypass risk explicitly (per parity_undertow_tied_bypass): bridging that cell would cost 1 soul vs. the throw's 0, so the throw is strictly cheaper and intentOptimal=true confirms the solver never substitutes a bridge there. Girl cannot walk straight to the door: gate A (col8, row4) sits directly across the only corridor and starts CLOSED, requiring altar 1 (reachable only via the above throw) to open it. Minimal solution length (8 costed/positioning ops before EXIT) exceeds medium tier's minimum mechanic count.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

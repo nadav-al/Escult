@@ -64,18 +64,44 @@ S1–S5 constructive stages        agent authors ESN directly
 Atoms chain: the *key* of one lock is placed behind the *door* of the next.
 New mechanics (Ruleset section 6) extend this table with their own atoms.
 
+**Proposed, not yet available:** `FOLDING_FLOOR` (Ruleset section 6.3) — an
+altar-toggled pit/floor cell set, requested by player review 2026-08-17 to give
+PARITY_TWIST re-fires a motivated payoff instead of a pure defensive relock
+(see `drowned_choir_playtest` in `level_records.md`). Not usable yet: no engine
+component, no solver support, no ESN glyph — do not author levels with it
+until Ruleset 6.3's open design question is resolved and it is implemented.
+
 ### 1.3 Reference solver requirements
 
-- Model: exactly Ruleset section 2 actions over Ruleset section 5.2 states; canonical hash for dedup.
-- Move abstraction: never enumerate per-cell walks. From any state, each character's
-  free-move closure is a flood fill; successor states are generated only at
-  **commitment points** — cells adjacent to altars, bridgeable pit cells, pickup
-  adjacency, throw origins (cells whose ray terminates usefully), door adjacency.
-- Search: BFS (uniform action cost) or Dijkstra weighted by souls when only
-  min-cost matters. State space is small (Ruleset section 5.2) — exhaustive is fine.
+The pipeline is **intent-guided**: S3 produces the designed solution *before* the
+canvas, so the solver consumes it (`--intent`) as a replay gate and a certification
+bound. Implementations: `Docs/ProcGen/Tools/escult_solver/` (Python, the agent-facing
+certifier behind `solve_esn.ps1`) and `Assets/Editor/ProcGen/EscultSolver.cs` (C#,
+Studio AutoSolve) — same algorithm, differentially tested against each other and
+against `solve_esn_legacy.py` (the retired per-cell oracle) by `fuzz_differential.py`.
+
+- **Tier 0 — replay gate, O(steps)**: the intended solution is replayed against the
+  ruleset (free MOVEs validated by region reachability). PASS ⇒ V2 proven with zero
+  search + verified upper bound `U = cost(intent)`. FAIL ⇒ machine-readable
+  diagnostics (failing step, violated precondition, state summary) go back to the
+  designer; certification does not run. `-Mode replay` is the drafting inner loop.
+- **Tier 1 — exact certification**: lazy A* over the reduced state space
+  (girl region, cat mode, gate mask, bridge set — souls derived from path cost,
+  doors stateless). Heuristic (admissible + consistent): girl pit-crossing lower
+  bound + gate-blocked bound; dead states (no door reachable under full relaxation)
+  pruned outright; `f > min(budget, U)` cut. Proves `min_cost` or returns a
+  cheaper-than-intent witness (design-bypass counterexample for V4).
+- **Move abstraction**: never enumerate per-cell walks — free-move closures are
+  regions; successors only at commitment points. **Bridge abstraction**: never
+  enumerate per-cell bridge placements — BRIDGE is a segment macro extending a
+  shortest bridgeable pit path to a *useful* cell (region connector, altar/door/gate
+  adjacency, throw-lane origin); interior moat cells are never decision states.
 - Required outputs: `min_cost`, one witness `SolutionPath`, count of distinct
-  minimal solutions, and the reachable-state graph with each state labeled
-  solvable/dead-end (feeds D3 and the trap audit).
+  minimal solutions, element usage over all minimal solutions (V6), and the
+  reachable-state graph with dead-end labels (D3 trap audit — a bounded pass with
+  an explicit completeness flag; the minimal-solution data always completes first).
+- Verdict honesty: "unsolvable" is a proof; a state-cap hit is a distinct
+  *inconclusive* verdict and, with a valid intent, can never fail V2.
 
 ---
 

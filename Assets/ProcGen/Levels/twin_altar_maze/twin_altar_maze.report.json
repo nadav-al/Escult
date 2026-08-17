@@ -1,0 +1,39 @@
+{
+  "tier": "medium",
+  "vectors": {
+    "D1": 11,
+    "D2": 4,
+    "D3": 1,
+    "D4": 4,
+    "D5": 1,
+    "D6": 2,
+    "D7": 3.25,
+    "D8": 1,
+    "D9": 3,
+    "D10": 1
+  },
+  "vectorNotes": {
+    "D1": "certified witness: 5 costed actions (SACRIFICE x2, BRIDGE x3) + 6 commitment MOVE steps = 11. Runs above medium's 5-9 band toward hard's floor (8-14); the other six banded vectors (D2,D3,D4,D5,D6,D8) land squarely in medium, so D1 is treated as the one honest outlier caused by the map's necessary three-atom geometric spread (spawn -> key island -> middle room -> gate-B causeway), not a mis-scoped design.",
+    "D2": "slack = soulBudget(9) - minCost(5) = 4, top edge of medium's 2-4 band.",
+    "D3": "1 shallow trap (decoy altar 3 -> gate D, functionally inert). Sprung-state solver run (souls=8, D pre-closed) re-certified solvable at minCost 5 / slack 3 -- V2 never threatened, matches medium's <=1 shallow ceiling.",
+    "D4": "edges: 1->A, 2->D, 2->B, 3->D = 4 edges; gate D is shared by 2 altars (1 parity conflict). At medium's <=4 edge ceiling.",
+    "D5": "max altar fires in the minimal witness = 1 (each of altar 1 and altar 2 fires exactly once). Well under medium's parity<=2 ceiling.",
+    "D6": "witness actor pattern is GIRL(pickup+throw) -> CAT(the whole middle chain) -> GIRL(final crossing) = 2 load-bearing actor alternations. Low edge of medium's 2-4 band; the designer's alternate equally-optimal path (see intent.json) additionally exercises the girl-off-gate-D repositioning for the GIRL_INTERLOCK teaching moment, tied at the same minCost.",
+    "D7": "avg grid distance altar->target across the 4 wiring edges = (5+2+4+2)/4 = 3.25. Not tier-banded; reported for completeness.",
+    "D8": "1 throw (THROW_N, REMOTE_KEY), 0 extra setup actions (the pit gap and wall backstop are static, no gate had to be opened first to create the lane). At medium's 1-2 floor.",
+    "D9": "3 ground regions separated by pit: (a) spawn room + shaft, (b) key-island corridor + middle room (joined by the permanent ground connector at x8, independent of gate A's lock state), (c) the 1-cell door pocket beyond gate B's over-PIT causeway. Within P9's island-count<=4 guidance.",
+    "D10": "1 tagged decoy (altar 3)."
+  },
+  "checks": {
+    "V1": "PASS - full '#' perimeter on all 4 borders; solver lint (border checks) returned empty on every run.",
+    "V2": "PASS - solve_esn full-certify returned solvable:true, verdictLevel:certified for the initial state and for the decoy-sprung state.",
+    "V3": "PASS - minCost 5 <= soulBudget 9; slack 4 >= 0, ledger never goes negative in the certified witness or the intent replay.",
+    "V4": "PASS - minimal solution requires 2 distinct SACRIFICEs, 1 THROW, and 3 BRIDGEs across two independently-necessary GATE_LOCK chokepoints (gate A for the Girl's only crossing, gate B for the only door approach); unusedNonDecoyAltars is empty, confirming non-triviality.",
+    "V5": "PASS - girl (2,7) and cat (3,7) both on ground, off every gate cell, each with >=1 legal initial move; parser's V5 lint (walkable-neighbor check) reported nothing.",
+    "V6": "PASS - altarsUsedInWitness = ['2','1'] (both non-decoy altars fire); altar 3 is explicitly tagged in decoys:; unusedNonDecoyAltars = [].",
+    "V7": "PASS - the certified witness ends with 4 souls remaining (cat never reaches 0), so the cat-death-ordering constraint is not triggered; verified by soulsAfter values in solution.json never reaching 0.",
+    "V8": "PASS - both SACRIFICE steps succeed under the exact certifier (anti-crush is enforced automatically by the solver's region/gate-mask model); the intended solution additionally stages an explicit MOVE_GIRL off gate D's cell before the shared-target sacrifice to demonstrate the interlock is real and load-bearing under V8.",
+    "V9": "PASS - pure grid/state model, no timing or physics dependency anywhere in the design."
+  },
+  "solutionCount": "at least 2 distinct minimal-cost (5-soul) solutions found during design iteration: the solver's canonical witness (defers SACRIFICE_1 to the end) and the designer's intent.json (fires altar 1 first and stages the GIRL_INTERLOCK reposition) -- both certified tied-optimal (intentOptimal:true)."
+}

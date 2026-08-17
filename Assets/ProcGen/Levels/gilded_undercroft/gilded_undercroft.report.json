@@ -1,0 +1,27 @@
+{
+  "tier": "hard",
+  "vectors": {
+    "D1": 9,
+    "D2": 1,
+    "D3": null,
+    "D4": 3,
+    "D5": 1,
+    "D6": 3,
+    "D7": 4,
+    "D8": 1,
+    "D9": 5,
+    "D10": 1
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 9 <= soulBudget 10, ledger never negative (enforced by solver)",
+    "V4": "TODO - manual review needed: does the witness actually exercise every required atom, and is it non-bypassable? Solver found no cheaper alternative (intentOptimal=true), but that does NOT rule out a cost-tied bypass \u2014 diff the witness op list against your intended solution by hand (see parity_undertow_tied_bypass in level_records.md).",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

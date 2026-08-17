@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "name": "veiled_transept",
+  "seed": 0,
+  "tier": "medium",
+  "bounds": {
+    "w": 21,
+    "h": 8
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWWWWW",
+    "WWWGPPGGWWWWWWWWWWWWW",
+    "WWWGWWGGWWWWWWWWWWWWW",
+    "WWWGWWGWWWWWWWWWWWWWW",
+    "WGGGWGGGGGGGWWWGGGGGW",
+    "WGGGGGGGGGGGPPPGGGGGW",
+    "WGGGWGGGGGGGWWWGGGGGW",
+    "WWWWWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          12,
+          5
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          14,
+          5
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": true
+    },
+    {
+      "id": "B",
+      "cells": [
+        [
+          3,
+          1
+        ]
+      ],
+      "initialClosed": false,
+      "overPit": false
+    },
+    {
+      "id": "D",
+      "cells": [
+        [
+          6,
+          2
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "E",
+      "cells": [
+        [
+          4,
+          5
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        7,
+        2
+      ],
+      "targets": [
+        "A",
+        "B",
+        "D"
+      ]
+    },
+    {
+      "id": "2",
+      "cell": [
+        1,
+        4
+      ],
+      "targets": [
+        "E"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        19,
+        5
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      2,
+      5
+    ],
+    "cat": [
+      3,
+      5
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 8,
+  "decoys": [],
+  "esn": [
+    "#####################",
+    "###B~~..#############",
+    "###.##D1#############",
+    "###.##.##############",
+    "#2..#.......###.....#",
+    "#.@CE.......AAA....O#",
+    "#...#.......###.....#",
+    "#####################"
+  ]
+}

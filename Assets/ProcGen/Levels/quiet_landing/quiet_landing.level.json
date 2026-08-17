@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "quiet_landing",
+  "seed": 0,
+  "tier": "easy",
+  "bounds": {
+    "w": 12,
+    "h": 5
+  },
+  "terrain": [
+    "WWWWWWWWWWWW",
+    "WGGGWWWWGGGW",
+    "WGGGGPPPGGGW",
+    "WGGGWWWWGGGW",
+    "WWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          4,
+          2
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        2,
+        1
+      ],
+      "targets": [
+        "A"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        10,
+        2
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      2
+    ],
+    "cat": [
+      2,
+      2
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "############",
+    "#.1.####...#",
+    "#@C.A~~~..O#",
+    "#...####...#",
+    "############"
+  ]
+}

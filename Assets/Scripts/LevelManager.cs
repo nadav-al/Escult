@@ -23,6 +23,12 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private List<GameObject> altars;
     [SerializeField] private bool isDoorOpen;
     private GraphicCatSoulsController catGraphicSoulsController;
+    [SerializeField] private string tier = "";   // difficulty tier, e.g. "easy"/"medium"/"hard" — populated by the ESN->prefab converter from report.json when available; empty for hand-authored levels
+
+    public string GetTier()
+    {
+        return string.IsNullOrEmpty(tier) ? "unknown" : tier;
+    }
 
 
     // Start is called before the first frame update

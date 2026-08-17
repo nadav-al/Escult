@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "drowned_choir",
+  "seed": 0,
+  "tier": "medium",
+  "bounds": {
+    "w": 20,
+    "h": 5
+  },
+  "terrain": [
+    "WWWWWWWWWWWWWWWWWWWW",
+    "WGGGWGGGWWWWGGGWGGGW",
+    "WGGGGGGGGPPPGGGGGGGW",
+    "WGGGWGGGWWWWGGGWGGGW",
+    "WWWWWWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    {
+      "id": "A",
+      "cells": [
+        [
+          4,
+          2
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "B",
+      "cells": [
+        [
+          8,
+          2
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    },
+    {
+      "id": "D",
+      "cells": [
+        [
+          15,
+          2
+        ]
+      ],
+      "initialClosed": true,
+      "overPit": false
+    }
+  ],
+  "altars": [
+    {
+      "id": "1",
+      "cell": [
+        2,
+        1
+      ],
+      "targets": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "2",
+      "cell": [
+        13,
+        1
+      ],
+      "targets": [
+        "B",
+        "D"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "cell": [
+        17,
+        2
+      ]
+    }
+  ],
+  "spawns": {
+    "girl": [
+      1,
+      2
+    ],
+    "cat": [
+      3,
+      2
+    ],
+    "catInLevel": true
+  },
+  "soulBudget": 9,
+  "decoys": [],
+  "esn": [
+    "####################",
+    "#.1.#...####.2.#...#",
+    "#@.CA...B~~~...D.O.#",
+    "#...#...####...#...#",
+    "####################"
+  ]
+}

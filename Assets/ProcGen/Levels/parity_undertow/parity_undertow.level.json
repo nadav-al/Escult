@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "parity_undertow",
+  "seed": 0,
+  "tier": "hard",
+  "bounds": { "w": 16, "h": 6 },
+  "terrain": [
+    "WWWWWWWWWWWWWWWW",
+    "WGGGWGGWWGWWGGGW",
+    "WGGGGGPPPGWWGGGW",
+    "WGGGWGGPPPPPGGGW",
+    "WGGGWGGWWWWWGGGW",
+    "WWWWWWWWWWWWWWWW"
+  ],
+  "gates": [
+    { "id": "A", "cells": [[4, 2]], "initialClosed": true, "overPit": false },
+    { "id": "B", "cells": [[7, 3], [8, 3], [9, 3], [10, 3], [11, 3]], "initialClosed": true, "overPit": true }
+  ],
+  "altars": [
+    { "id": "1", "cell": [2, 3], "targets": ["A"] },
+    { "id": "2", "cell": [9, 1], "targets": ["A", "B"] },
+    { "id": "3", "cell": [12, 4], "targets": ["B"] }
+  ],
+  "doors": [ { "id": "d1", "cell": [14, 3] } ],
+  "spawns": { "girl": [1, 2], "cat": [1, 3], "catInLevel": true },
+  "soulBudget": 9,
+  "decoys": ["3"],
+  "esn": [
+    "################",
+    "#...#..##2##...#",
+    "#@..A.~~~.##...#",
+    "#C1.#..BBBBB..O#",
+    "#...#..#####3..#",
+    "################"
+  ]
+}

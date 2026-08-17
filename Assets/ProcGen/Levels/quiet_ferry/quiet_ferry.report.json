@@ -1,0 +1,27 @@
+{
+  "tier": "easy",
+  "vectors": {
+    "D1": 5,
+    "D2": 5,
+    "D3": 0,
+    "D4": 1,
+    "D5": 1,
+    "D6": 2,
+    "D7": 9,
+    "D8": 1,
+    "D9": 2,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - rows 0,1,5,6 all-wall and col 0 / col 13 wall on every row; every straight ray (including the row-1 THROW_E lane) terminates at the boundary or sooner",
+    "V2": "PASS - solve_esn.ps1 -Mode full returned solvable:true, verdictLevel:certified from the initial state (statesVisited 14)",
+    "V3": "PASS - minCost 4 <= soulBudget 9; ledger 9->8->7->6->5 stays non-negative throughout the witness",
+    "V4": "PASS - minimal solution genuinely requires THROW_LANE + GATE_LOCK + BRIDGE_GAP(3): girl cannot reach the door without opening gate A, gate A's only key (altar 1) sits on an island reachable only by throw or a strictly-more-expensive self-bridge (5 souls vs 0), and the 3-cell pit gap on route B has its west approach blocked by the closed gate, forcing the cat to reach it from the east via the throw+connector path",
+    "V5": "PASS - girl spawn (2,3) and cat spawn (1,3) both on G, not under any gate cell, each has >=1 legal orthogonal move within the open 3x3 spawn room",
+    "V6": "PASS - unusedNonDecoyAltars: [] in solver output; altar 1 and gate A both appear in the certified witness; no decoys declared or needed (0 requested for easy tier)",
+    "V7": "PASS - the witness never reaches 0 souls (ends at 5); no cat-death ordering constraint is triggered",
+    "V8": "PASS - the SACRIFICE step occurs with the girl still in/near the spawn room, off gate A's only cell (4,4); solver's certified witness enforces this automatically",
+    "V9": "PASS - no mechanic in this level depends on timing/physics; every op is a deterministic state transition"
+  },
+  "solutionCount": 1
+}

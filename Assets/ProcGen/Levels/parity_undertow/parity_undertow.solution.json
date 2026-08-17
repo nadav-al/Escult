@@ -1,0 +1,17 @@
+{
+  "minCost": 7,
+  "steps": [
+    { "op": "SACRIFICE", "altar": "1", "soulsAfter": 8 },
+    { "op": "PICKUP" },
+    { "op": "MOVE", "actor": "GIRL", "to": [5, 2] },
+    { "op": "THROW", "dir": "E", "lands": [9, 2] },
+    { "op": "SACRIFICE", "altar": "2", "soulsAfter": 7 },
+    { "op": "BRIDGE", "cell": [9, 3], "soulsAfter": 6 },
+    { "op": "BRIDGE", "cell": [8, 3], "soulsAfter": 5 },
+    { "op": "BRIDGE", "cell": [7, 3], "soulsAfter": 4 },
+    { "op": "BRIDGE", "cell": [10, 3], "soulsAfter": 3 },
+    { "op": "BRIDGE", "cell": [11, 3], "soulsAfter": 2 },
+    { "op": "MOVE", "actor": "GIRL", "to": [12, 3] },
+    { "op": "EXIT" }
+  ]
+}

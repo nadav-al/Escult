@@ -35,6 +35,7 @@ door machinery is never exercised). All locking is done with gates.
 | Gate   | cell set (over `G` or `P`!) | OPEN/CLOSED | CLOSED ⇒ its cells act as `W` (blocks walk, blocks throw, forbids BRIDGE under it). OPEN ⇒ underlying terrain applies. A gate over `P` still needs a bridge after opening. |
 | Altar  | 1 cell (blocks walk, **not** throw rays — Cat flies over; illegal landing cell) | none (stateless trigger) | Cat on an adjacent cell may SACRIFICE: **toggles ALL wired gates** (XOR — re-use re-closes; parity puzzles are intentional) |
 | Door   | 1 cell (blocks walk **and throw rays** — engine: door is Wall-layer, a legal backstop) | none (**always open**) | Win = Girl adjacent to the door. Doors are never locked and never altar-wired — put a gate in front of the door when the exit itself must be locked |
+| FoldingFloor *(proposed, see 6.3)* | cell set (always over `P`) | FLOOR/PIT | Altar-wired like a gate, but toggles the underlying **terrain** instead of adding a Wall: PIT ⇒ ordinary `P` (Cat flies over, needs BRIDGE to cross); FLOOR ⇒ walkable `G`, crossable free, no bridge needed. Unlike a gate, does not block throw rays in either state. |
 | Girl   | 1 cell | position, `carrying` flag | Mandatory. The only win-relevant character |
 | Cat    | 1 cell | position ∨ HELD ∨ DEAD; `souls` | The resource-bearer. Optional per level (`cat_in_level=false` ⇒ girl-only level) |
 
@@ -313,3 +314,61 @@ Rules for any mechanic, core or future: deterministic (V9), expressible as
 precondition/effect on grid state, cost stated in souls (or a new declared
 resource). Reserved candidates seen in the engine: soul pickups (`IncreaseSoul`),
 platforms (`Platform` layer), steppables (`Steppable` tag).
+
+### 6.3 FoldingFloor — proposed, not yet implemented
+
+Requested by player review (`Review_260817_01.md`, 2026-08-17): "triggered by
+altars, switch between a pit and a walkable floor. Behind the scenes can work
+like gates over pits, but with floor." Motivation: `drowned_choir`'s second
+altar re-closes an already-crossed gate for no player-visible reason
+([[P14]] in `design_principles.md`) — a FoldingFloor gives the same
+altar-toggle wiring slot a *visible, motivated* payoff (a new crossing opens)
+instead of a purely defensive relock.
+
+```yaml
+- id: folding_floor
+  state_vars: {floor_open: bool per FoldingFloor}   # one bit per wired cell-set, like gate_open
+  terrain_or_entity: entity                # cell set, always over P; wired from an altar exactly like a gate
+  actions: []                              # no new op — reuses gate_altar_toggle's SACRIFICE;
+                                            # an altar's targets become gates ∪ folding-floors
+  difficulty_hooks: [D1, D2, D4, D5]        # same hooks as gate_altar_toggle; cheaper-than-BRIDGE
+                                            # repeat crossings is the new design lever (D1/D2)
+```
+
+Differences from `gate_altar_toggle` that make this a distinct mechanic, not a
+gate reskin:
+- A CLOSED gate acts like `W` (blocks walk **and** throw, forbids BRIDGE under
+  it). A PIT-state FoldingFloor acts like ordinary `P` — Cat still flies over
+  it on a throw, and (open design question below) may still be bridgeable.
+- Crossing an OPEN FoldingFloor is free (0 souls) every time, same as any `G`
+  cell — unlike `BRIDGE`, which is a permanent 1-soul-per-cell purchase. This
+  is the mechanic's actual novelty: pay 1 soul (SACRIFICE) once to open a
+  *multi-cell*, *reversible* crossing, versus N souls to permanently bridge N
+  pit cells. Trades cost for reversibility — a PARITY_TWIST can re-close it.
+
+**Open design question — must be settled before engine work starts:**
+what happens if a character stands on a FoldingFloor cell that a SACRIFICE
+folds back to PIT? Two options, not yet decided:
+  (a) *Safe default, recommended*: extend V8's anti-crush interlock — SACRIFICE
+      is illegal while anyone stands on any cell of a wired FoldingFloor,
+      exactly like it already is for gates. Zero new failure states, reuses a
+      proven precedent, cheapest to implement in both engine and solver.
+  (b) *New trap tool*: folding it closed under a standing character causes a
+      fall (Girl: reset/death: Cat: pit-landing soul cost, same as a failed
+      throw) — more expressive (a genuinely new hazard/trap shape) but adds a
+      new failure mode to specify, engine-test, and add to the solver's state
+      machine, and a corresponding new V-check.
+Also needs: an ESN glyph distinct from gate letters (proposal: lowercase
+`a`-`z` for FoldingFloor ids, mirroring uppercase `A`-`Z` for gates, with a
+legend line `a: initial=PIT`), a `FoldingFloorController` engine component
+mirroring `GateContoller` but swapping the Hell/Ground tile + collider instead
+of a Wall-layer tilemap, and solver-model support (`EscultSolver.cs` /
+`escult_solver/model.py`) for the new per-cell walkable-state bit and its
+interaction with `bridges` (does a previously-paid BRIDGE on a FoldingFloor
+cell persist through a later fold-to-PIT, or was bridging never legal on a
+FoldingFloor cell in the first place? — the "behind the scenes... but with
+floor" framing in the request suggests bridging should be disallowed on
+FoldingFloor cells entirely, keeping FLOOR/PIT as the only two states).
+Not yet built: no engine component, no solver support, no ESN glyph, no
+generator atom. Do not use in generated levels until this is resolved and
+implemented — this section is a spec to build against, not a shipped feature.

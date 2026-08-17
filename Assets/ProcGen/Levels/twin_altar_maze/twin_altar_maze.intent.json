@@ -1,0 +1,20 @@
+[
+  "PICKUP",
+  "MOVE_GIRL:2,7",
+  "THROW_N",
+  "MOVE_CAT:4,1",
+  "SACRIFICE_1",
+  "MOVE_CAT:8,6",
+  "MOVE_GIRL:5,6",
+  "MOVE_GIRL:6,5",
+  "MOVE_GIRL:7,6",
+  "SACRIFICE_2",
+  "MOVE_CAT:10,6",
+  "BRIDGE_11,6",
+  "MOVE_CAT:11,6",
+  "BRIDGE_12,6",
+  "MOVE_CAT:12,6",
+  "BRIDGE_13,6",
+  "MOVE_GIRL:13,6",
+  "EXIT"
+]

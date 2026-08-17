@@ -1,0 +1,39 @@
+{
+  "tier": "hard",
+  "vectors": {
+    "D1": 9,
+    "D2": 2,
+    "D3": 1,
+    "D4": 4,
+    "D5": 1,
+    "D6": 3,
+    "D7": 3.7,
+    "D8": 2,
+    "D9": 3,
+    "D10": 1
+  },
+  "vectorNotes": {
+    "D1": "7 costed actions (SACRIFICE x2, BRIDGE x5) + 2 load-bearing MOVE_GIRL pins in the designed intent; solver's own certified witness reaches the same cost 7 with a few extra incidental cat re-visits (auto-search artifact, not extra soul cost).",
+    "D2": "slack = soulBudget(9) - minCost(7), solver-certified.",
+    "D3": "1 trap (DECOY_ALTAR '3'). Verified via a second replay with the decoy fired-then-refired mid-solution: costs the player their entire remaining slack (2 souls, ledger 9->9 spent, 0 left), cat dies at 0 souls, but the level remains solvable (girl still reaches the door) — confirmed non-softlocking.",
+    "D4": "3 real wiring edges (1->A, 2->A, 2->B) + 1 decoy edge (3->B) = 4 total; gate A shared by altars 1+2 (PARITY_TWIST), gate B shared by altar 2 and the decoy altar 3.",
+    "D5": "each altar fires exactly once in the minimal solution — the PARITY_TWIST 'aha' is the fire order (1 before 2), not a re-fire grind (respects design_principles.md P6).",
+    "D6": "3 forced actor alternations (CAT fires altar1 -> GIRL carries/throws -> CAT fires altar2 and bridges -> GIRL crosses/exits). Slightly below the hard-tier 4-6 band; accepted given the level otherwise clears the hard bar decisively (see tier justification).",
+    "D7": "avg grid distance altar->wired target across the 3 real edges: alt1->A=3, alt2->A=6, alt2->B=2, avg=3.67. Altar 2 sits 6 cells from gate A despite controlling it (REMOTE_KEY-style misdirection).",
+    "D8": "1 throw in the minimal solution + 1 setup sacrifice (altar1 opening gate A, which the throw's launch corridor depends on) = 2.",
+    "D9": "3 pit-separated ground islands: {spawn+M-room}, {T throw-landing alcove}, {D-room}.",
+    "D10": "1 tagged decoy (altar '3')."
+  },
+  "checks": {
+    "V1": "PASS - full '#' perimeter (canvas rows 0/5 and cols 0/15 all wall); solver lint=[] and rayEscape=false confirm every ray terminates.",
+    "V2": "PASS - solve_esn.ps1 -Mode full returned solvable=true, verdictLevel=certified, minCost=7 with witness.",
+    "V3": "PASS - minCost(7) <= soulBudget(9); slack=2 recorded by solver.",
+    "V4": "PASS - minimal solution uses all 3 requested atoms (PARITY_TWIST via shared gate A, OVER_PIT_GATE via gate B open+bridge, THROW_LANE via THROW_E). Verified non-trivial by iteration: an earlier draft had a same-cost bridge-around-the-throw-gap bypass (tie, not just a curiosity) discovered via the full-mode witness; fixed by widening the throw lane's pit run so bridging it costs strictly more (8 souls) than the honest route (7), confirmed by re-running -Mode full and seeing THROW_E appear in the certified witness.",
+    "V5": "PASS - girl spawn (1,2) and cat spawn (1,3) each have >=1 legal initial move; no V5 lint emitted.",
+    "V6": "PASS - unusedNonDecoyAltars=[] in solver output; altars 1 and 2 appear in altarsUsedInWitness, altar 3 is tagged decoys: 3.",
+    "V7": "PASS - in the main minimal solution the cat never dies (ends at 2 souls). In the trap-sprung branch (decoy fired twice) the cat dies at 0 souls exactly when the ledger is exhausted, and the only remaining steps are MOVE_GIRL + EXIT (girl-only), verified by replay.",
+    "V8": "PASS - every SACRIFICE in the intended solution has the girl off the wired gate's cells (altar1 fired with girl at spawn (1,2)/(1,3), off gate A's (4,2); altar2 fired with girl mid-throw-sequence, off gate A (4,2) and off gate B's (7-11,3)); replay of the full intent succeeded with no V8 diagnostic.",
+    "V9": "PASS - pure grid/state-machine mechanics, no timing or physics dependency."
+  },
+  "solutionCount": "not surfaced as a distinct field by this solver build's -Mode full output (no 'solutionCount' key); statesVisited=10 on a certified run indicates a small, tightly-constrained search space consistent with the single witness returned matching the designed intent at cost 7."
+}

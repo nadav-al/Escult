@@ -1,0 +1,40 @@
+{
+  "label": "legacy_baseline",
+  "solver": "D:\\Backups\\2024.01.16\\Documents\\0_University\\ThirdYear\\SemesterA\\Game_Jam\\Jam2\\Jam2\\Docs\\ProcGen\\Tools\\solve_esn.py",
+  "maxCost": 30,
+  "maxStates": 300000,
+  "rows": [
+    {
+      "level": "level4_reconstruction",
+      "file": "D:\\Backups\\2024.01.16\\Documents\\0_University\\ThirdYear\\SemesterA\\Game_Jam\\Jam2\\Jam2\\Assets\\ProcGen\\Levels\\level4_reconstruction\\level4_reconstruction.esn.txt",
+      "seconds": 0.258,
+      "verdict": "SOLVABLE",
+      "minCost": 4,
+      "statesVisited": 28525
+    },
+    {
+      "level": "level_3_new_-_put_as_lvl_7_variant",
+      "file": "D:\\Backups\\2024.01.16\\Documents\\0_University\\ThirdYear\\SemesterA\\Game_Jam\\Jam2\\Jam2\\Assets\\ProcGen\\Levels\\level_3_new_-_put_as_lvl_7_variant\\level_3_new_-_put_as_lvl_7_variant.esn.txt",
+      "seconds": 2.102,
+      "verdict": "INCONCLUSIVE",
+      "error": "state space exceeded 300000 - level likely malformed (e.g. unterminated throw) or too large for exhaustive search",
+      "statesVisited": null
+    },
+    {
+      "level": "new_level",
+      "file": "D:\\Backups\\2024.01.16\\Documents\\0_University\\ThirdYear\\SemesterA\\Game_Jam\\Jam2\\Jam2\\Assets\\ProcGen\\Levels\\new_level\\new_level.esn.txt",
+      "seconds": 0.18,
+      "verdict": "SOLVABLE",
+      "minCost": 0,
+      "statesVisited": 17063
+    },
+    {
+      "level": "tutorial_1_variant_1",
+      "file": "D:\\Backups\\2024.01.16\\Documents\\0_University\\ThirdYear\\SemesterA\\Game_Jam\\Jam2\\Jam2\\Assets\\ProcGen\\Levels\\tutorial_1_variant_1\\tutorial_1_variant_1.esn.txt",
+      "seconds": 0.144,
+      "verdict": "SOLVABLE",
+      "minCost": 0,
+      "statesVisited": 14070
+    }
+  ]
+}
