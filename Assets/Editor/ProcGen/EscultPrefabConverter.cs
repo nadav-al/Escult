@@ -39,6 +39,18 @@ namespace Escult.ProcGen
         const string GatePrefabPath   = "Assets/Prefabs/TileMaps/Gate.prefab";
         const string AlterPrefabPath  = "Assets/Prefabs/Alter.prefab";
         const string DoorPrefabPath   = "Assets/Prefabs/Door.prefab";
+        // FoldingFloor needs no saved prefab of its own: unlike Gate/Alter/Door it has no
+        // Tilemap/collider/art of its own to carry (it borrows the shared Ground/Hell tilemaps),
+        // so its GameObject is built directly with AddComponent<FoldingFloorController>(), the
+        // same way AddBestPanel() below builds a plain SpriteRenderer GameObject with no prefab.
+        // Its cell-highlight outline reuses the existing bridgeOutline.prefab (a folding floor is
+        // bridge-like terrain) rather than needing a bespoke new outline asset.
+        const string BridgeOutlinePrefabPath = "Assets/Prefabs/bridgeOutline.prefab";
+        // Floor-open tile: a *distinct* ground-tile visual from the Cat's permanent blood-bridge
+        // tile (art asset TBD, human decision — plan section 9). Aliases the plain floor tile as
+        // a functional placeholder for now, exactly like every other tile type's fallback pattern.
+        const string FloorOpenTilePath = FloorTilePath;
+        const string FloorOpenTileFallback = FloorTileFallback;
         // "BEST: n" panel every shipped level carries (child of the Grid, sorting layer
         // "Props", fixed top-left placement) — hand-made levels pick one of 10 digit sprites
         // (Assets/Sprites/Best/Asset {24..34}.png, digits 9..0) to show soulBudget - minCost,
@@ -127,6 +139,18 @@ namespace Escult.ProcGen
             var doorPrefab   = LoadRequired<GameObject>(DoorPrefabPath, res);
             if (!res.Ok) return res;
 
+            // Only loaded when the level actually uses the mechanic — kept lazy (not in the
+            // required-asset block above) so gate-only levels never regress on account of assets
+            // a FoldingFloor-less level has no reason to need.
+            GameObject bridgeOutlinePrefabAsset = null;
+            TileBase floorOpenTile = null;
+            if (t.FoldingFloors.Count > 0)
+            {
+                bridgeOutlinePrefabAsset = LoadRequired<GameObject>(BridgeOutlinePrefabPath, res);
+                floorOpenTile = LoadTile(FloorOpenTilePath, FloorOpenTileFallback, res);
+                if (!res.Ok) return res;
+            }
+
             string safeName = Sanitize(t.Name);
             if (prefabPath == null)
                 prefabPath = $"{GeneratedPrefabFolder}/{safeName}.prefab";
@@ -201,6 +225,27 @@ namespace Escult.ProcGen
                     gateGoById[g.Id] = go;
                 }
 
+                // ---- folding floors: plain GameObject + AddComponent (borrows shared tilemaps, no prefab needed) per id ----
+                var floorGoById = new Dictionary<string, GameObject>();
+                foreach (var f in t.FoldingFloors)
+                {
+                    var go = new GameObject("FoldingFloor " + f.Id);
+                    go.transform.SetParent(gridGo.transform, false);
+                    var ctrl = go.AddComponent<FoldingFloorController>();
+                    var so = new SerializedObject(ctrl);
+                    var cellsProp = so.FindProperty("cells");
+                    cellsProp.arraySize = f.Cells.Count;
+                    for (int k = 0; k < f.Cells.Count; k++) cellsProp.GetArrayElementAtIndex(k).vector3IntValue = CellOf(t, f.Cells[k]);
+                    // INITIAL_FLOOR_OPEN is deliberately non-inverted (unlike gate's INITIAL_GATE_STATUS):
+                    // true = floor starts open/walkable, i.e. NOT InitialPit.
+                    so.FindProperty("INITIAL_FLOOR_OPEN").boolValue = !f.InitialPit;
+                    so.FindProperty("hellMap").objectReferenceValue = hell;
+                    so.FindProperty("groundMap").objectReferenceValue = ground;
+                    so.FindProperty("floorOpenTile").objectReferenceValue = floorOpenTile;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    floorGoById[f.Id] = go;
+                }
+
                 // ---- altars ----
                 var altarGos = new List<GameObject>();
                 foreach (var a in t.Altars)
@@ -213,13 +258,19 @@ namespace Escult.ProcGen
                     foreach (var target in a.Targets)
                     {
                         if (gateGoById.TryGetValue(target, out var gateGo)) connected.Add(gateGo);
-                        else res.Warnings.Add($"altar {a.Id}: target '{target}' is not a gate (door wiring is retired in ruleset v1.1) — skipped");
+                        else if (floorGoById.TryGetValue(target, out var floorGo)) connected.Add(floorGo);
+                        else res.Warnings.Add($"altar {a.Id}: target '{target}' is not a gate or folding-floor (door wiring is retired in ruleset v1.1) — skipped");
                     }
                     var so = new SerializedObject(go.GetComponent<AlterController>());
                     var listProp = so.FindProperty("connectedObjects");
                     listProp.arraySize = connected.Count;
                     for (int k = 0; k < connected.Count; k++)
                         listProp.GetArrayElementAtIndex(k).objectReferenceValue = connected[k];
+                    // Only set when this altar actually wires a folding floor — Alter.prefab's own
+                    // default leaves this field unassigned (it predates the mechanic), and other
+                    // altars have no use for it.
+                    if (bridgeOutlinePrefabAsset != null && a.Targets.Any(tg => floorGoById.ContainsKey(tg)))
+                        so.FindProperty("bridgeOutlinePrefab").objectReferenceValue = bridgeOutlinePrefabAsset;
                     so.ApplyModifiedPropertiesWithoutUndo();
                     altarGos.Add(go);
                 }
@@ -252,6 +303,10 @@ namespace Escult.ProcGen
                 gatesProp.arraySize = t.Gates.Count;
                 for (int k = 0; k < t.Gates.Count; k++)
                     gatesProp.GetArrayElementAtIndex(k).objectReferenceValue = gateGoById[t.Gates[k].Id];
+                var floorsProp = lmSo.FindProperty("foldingFloors");
+                floorsProp.arraySize = t.FoldingFloors.Count;
+                for (int k = 0; k < t.FoldingFloors.Count; k++)
+                    floorsProp.GetArrayElementAtIndex(k).objectReferenceValue = floorGoById[t.FoldingFloors[k].Id];
                 var altarsProp = lmSo.FindProperty("altars");
                 altarsProp.arraySize = altarGos.Count;
                 for (int k = 0; k < altarGos.Count; k++)
@@ -411,6 +466,8 @@ namespace Escult.ProcGen
                              .OrderBy(a => a.gameObject.name, StringComparer.OrdinalIgnoreCase).ToList();
             var doors = root.GetComponentsInChildren<DoorController>(true)
                             .OrderBy(d => d.gameObject.name, StringComparer.OrdinalIgnoreCase).ToList();
+            var floors = root.GetComponentsInChildren<FoldingFloorController>(true)
+                             .OrderBy(f => f.gameObject.name, StringComparer.OrdinalIgnoreCase).ToList();
 
             // ---- bounds over everything that exists ----
             int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
@@ -430,6 +487,17 @@ namespace Escult.ProcGen
             foreach (var g in gateMaps) GrowMap(g);
             foreach (var a in altars) Grow(grid.WorldToCell(a.transform.position));
             foreach (var d in doors) Grow(grid.WorldToCell(d.transform.position));
+            // FoldingFloor has no Tilemap of its own (borrows Ground/Hell) — its cells are read
+            // from the controller's own serialized `cells` list, not from tile scanning, so grow
+            // bounds over them explicitly too (usually already covered by Ground/Hell, but this
+            // stays correct even if the scene was captured mid-toggle).
+            foreach (var f in floors)
+            {
+                var fso = new SerializedObject(f);
+                var fcellsProp = fso.FindProperty("cells");
+                for (int k = 0; k < fcellsProp.arraySize; k++)
+                    Grow(fcellsProp.GetArrayElementAtIndex(k).vector3IntValue);
+            }
             Vector3 girlPos = lmSo.FindProperty("girlPos").vector3Value;
             Vector3 catPos = lmSo.FindProperty("catPos").vector3Value;
             bool catInLevel = lmSo.FindProperty("isCatInLevel").boolValue;
@@ -474,7 +542,12 @@ namespace Escult.ProcGen
             string letters = "ABDEFGHIJKLMNPQRSTUVWYZ";   // C, O, X are reserved glyphs
             int nextLetter = 0;
             var idsByController = new Dictionary<GateContoller, List<string>>();
-            var claimedGateCells = new HashSet<int>();     // one gate per cell in ESN
+            // Shared between the gate loop AND the new floor loop below (plan section 7): ESN is
+            // a single-glyph-per-cell canvas, so a cell can hold at most one of {gate, floor,
+            // altar, door, spawn} — unlike the ESN-parse direction, Unity scene authoring has no
+            // structural guarantee against a floor stealing a gate's cell (or vice versa), so
+            // this is the one place that disjointness guard actually earns its keep.
+            var claimedCells = new HashSet<int>();          // one gate/floor per cell in ESN
             foreach (var gc in gates)
             {
                 var tm = gc.GetComponent<Tilemap>();
@@ -486,11 +559,11 @@ namespace Escult.ProcGen
                 {
                     if (!tm.HasTile(p)) continue;
                     int idx = IdxOfCell(p);
-                    if (!claimedGateCells.Add(idx)) { stolen++; continue; }
+                    if (!claimedCells.Add(idx)) { stolen++; continue; }
                     (hellMap.HasTile(p) ? overPit : overGround).Add(idx);
                 }
                 if (stolen > 0)
-                    res.Warnings.Add($"gate '{gc.gameObject.name}': {stolen} cell(s) already claimed by another gate — ESN allows one gate per cell, dropped");
+                    res.Warnings.Add($"gate '{gc.gameObject.name}': {stolen} cell(s) already claimed by another gate/folding-floor — ESN allows one such element per cell, dropped");
                 if (overPit.Count + overGround.Count == 0) { res.Warnings.Add($"gate '{gc.gameObject.name}' has no tiles — skipped"); continue; }
                 bool initialClosed = new SerializedObject(gc).FindProperty("INITIAL_GATE_STATUS").boolValue;
 
@@ -512,6 +585,39 @@ namespace Escult.ProcGen
                 foreach (var c in g.Cells)
                     t.Terrain[c] = g.OverPit ? 'P' : 'G';
 
+            // ---- folding floors (no Tilemap of their own — cells come from the controller's
+            // own serialized list, claimed against the SAME claimedCells set as gates above) ----
+            string floorLetters = "abcdefghijklmnopqrstuvwxyz";
+            int nextFloorLetter = 0;
+            var idsByFloorController = new Dictionary<FoldingFloorController, string>();
+            foreach (var fc in floors)
+            {
+                var fso = new SerializedObject(fc);
+                var fcellsProp = fso.FindProperty("cells");
+                var cellIdxs = new List<int>();
+                int stolen = 0;
+                for (int k = 0; k < fcellsProp.arraySize; k++)
+                {
+                    int idx = IdxOfCell(fcellsProp.GetArrayElementAtIndex(k).vector3IntValue);
+                    if (!claimedCells.Add(idx)) { stolen++; continue; }
+                    cellIdxs.Add(idx);
+                }
+                if (stolen > 0)
+                    res.Warnings.Add($"folding-floor '{fc.gameObject.name}': {stolen} cell(s) already claimed by another gate/folding-floor — used the earlier-processed element's terrain, floor id dropped from those cells");
+                if (cellIdxs.Count == 0) { res.Warnings.Add($"folding-floor '{fc.gameObject.name}' has no cells — skipped"); continue; }
+                if (nextFloorLetter >= floorLetters.Length) { res.Error = "more than 26 folding-floor segments — out of ESN floor letters"; return; }
+                string fid = floorLetters[nextFloorLetter++].ToString();
+                bool initialOpen = fso.FindProperty("INITIAL_FLOOR_OPEN").boolValue;
+                t.FoldingFloors.Add(new FoldingFloor { Id = fid, Cells = cellIdxs, InitialPit = !initialOpen });
+                idsByFloorController[fc] = fid;
+            }
+            // folding-floor cells override terrain: always Pit (unconditional — no over= branch,
+            // unlike gates), regardless of whichever toggle state the scene happened to be
+            // captured in.
+            foreach (var f in t.FoldingFloors)
+                foreach (var c in f.Cells)
+                    t.Terrain[c] = 'P';
+
             // ---- altars ----
             if (altars.Count > 9) { res.Error = $"{altars.Count} altars — ESN supports at most 9"; return; }
             for (int i = 0; i < altars.Count; i++)
@@ -525,7 +631,9 @@ namespace Escult.ProcGen
                     var obj = list.GetArrayElementAtIndex(k).objectReferenceValue as GameObject;
                     if (obj == null) continue;
                     var gc = obj.GetComponent<GateContoller>();
+                    var fc = obj.GetComponent<FoldingFloorController>();
                     if (gc != null && idsByController.TryGetValue(gc, out var ids)) altar.Targets.AddRange(ids);
+                    else if (fc != null && idsByFloorController.TryGetValue(fc, out var fid)) altar.Targets.Add(fid);
                     else if (obj.GetComponent<DoorController>() != null)
                         res.Warnings.Add($"altar '{a.gameObject.name}' is wired to a door — retired in ruleset v1.1, dropped from ESN");
                     else res.Warnings.Add($"altar '{a.gameObject.name}' wired to unrecognized object '{obj.name}' — dropped");

@@ -778,3 +778,127 @@ PARITY_TWIST designs: a re-fire that only re-closes an already-crossed gate (no 
 area, no new capability) is mechanically sound but narratively inert — prefer wiring
 the "twist" half of a PARITY_TWIST to something that also opens something new,
 wherever the budget allows, over a pure defensive relock.
+
+## tutorial_folding_floor · 2026-08-17 · verdict: exemplar
+links: [[P5]] [[P14]] [[FOLDING_FLOOR]] [[V4]] [[V6]] [[drowned_choir_playtest]] · #first_folding_floor_level #mechanic_isolation #throw_bypass_checked_safe
+canvas:
+```
+###########
+#...###...#
+#@..aaa..O#
+#C.1###...#
+#...###...#
+###########
+```
+lesson: First-ever built level for the brand-new [[FOLDING_FLOOR]] mechanic (Ruleset
+section 6.3) — a solver-only sanity pass during implementation existed, but no real
+design had exercised it. Kept to P5 (one unfamiliar atom per level): single altar,
+single 3-cell folding floor, no gates/traps/decoys, mirroring the Ruleset's own
+worked-example wall-block shape (rows above/below the crossing solid `###`, only the
+crossing row open) so the floor is structurally the sole route between the two
+islands — no eyeballing required. Certified first try: minCost 1, slack 8,
+intentOptimal true, lint [], unusedNonDecoyAltars [], witness
+`[MOVE_CAT, SACRIFICE_1, MOVE_GIRL]` with zero THROW steps. Explicitly checked the
+Ruleset 6.3 throw-bypass trap this mechanic invites (FoldingFloor never blocks throw
+rays): Girl and Cat both spawn collinear with the floor's row, so a Girl-carries-Cat
+THROW east across the unopened floor *is* structurally legal here — but it is not a
+design bypass, because only the Girl can EXIT, she can never be thrown, and the altar
+sits on the near side (not gated behind the crossing), so nothing the Cat could reach
+via a free throw shortens the Girl's mandatory sacrifice-then-walk route. Concluded
+(and recorded here for the next FOLDING_FLOOR design) that this specific bypass class
+only bites when a required Cat destination (an altar, a second gate, etc.) sits on
+the far side of the gap and could be reached by throw instead of by opening the
+floor — keep any such destination on the near side, or wall off collinear throw lines
+with a bend, for any future FOLDING_FLOOR level with cat-only business past the gap.
+Also answers a standing question about the new solver code: no V6/V4 hiccups specific
+to this mechanic's first real exercise — the folding floor cell never showed up
+reachable-but-unused, and `unusedNonDecoyAltars` correctly stayed empty.
+
+## tutorial_folding_floor_scale_feedback · 2026-08-17 · verdict: player_feedback_bad
+links: [[tutorial_folding_floor]] [[P13]] [[P9]] [[P11]] [[FOLDING_FLOOR]] · #room_too_small #first_party_p13_evidence
+lesson: Human playtest rejected the first [[tutorial_folding_floor]] draft (11x6
+canvas, one 3-cell floor strip) outright: "Level is not good. Is too small." This is
+first-party evidence for [[P13]]'s room-size clause — previously that clause only had
+[[buried_causeway_playtest]]/[[cinder_loft_playtest]] (dense multi-niche hard/medium
+levels) as evidence; this is the first case of a *tutorial*-tier single-mechanic
+isolation level getting the same complaint, proving the room-size lesson isn't
+specific to compact multi-atom puzzles — even a deliberately minimal one-mechanic
+teach needs to fill the actual play screen, not just be solver-minimal. The human's
+own fix spec: full-screen canvas sized off the real camera math (orthographic size 5,
+CellSize 0.64 → roughly a 28x16-cell screen), two full-height columns of ground on
+each side for spawn/goal, and the ENTIRE wide middle as one single altar-wired
+FoldingFloor block spanning the room's full height — not a thin 1-row strip. General
+instruction for future tutorial/isolation designs: "small enough to isolate the
+mechanic" and "small enough to feel cramped" are not the same target — pick canvas
+scale from the game's actual screen framing (see `SampleScene.unity` camera +
+`EscultPrefabConverter.CellSize`, and `tutorial_1_variant_1.esn.txt`'s 31x21
+precedent) even when the puzzle logic itself only needs a handful of decision cells.
+
+## tutorial_folding_floor_v2 · 2026-08-17 · verdict: exemplar
+links: [[tutorial_folding_floor]] [[tutorial_folding_floor_scale_feedback]] [[P13]] [[P5]] [[P11]] [[FOLDING_FLOOR]] [[THROW_LANE]] [[V4]] · #full_screen_room #throw_then_fold #minimal_tutorial_combo
+lesson: Redesign of [[tutorial_folding_floor]] per the human's explicit scale spec —
+31x21 canvas (matching `tutorial_1_variant_1`'s real-screen-scale precedent, but
+actually filled this time instead of using a thin strip): two full-height columns of
+ground hugging the left wall (Girl+Cat spawn, row 10), two full-height columns hugging
+the right wall (altar at (29,7), door at (29,15)), and the entire 25-column-wide
+middle span (rows 1-19) as ONE single altar-wired FoldingFloor block (`a`, initial=PIT)
+— no interior wall filler needed since the whole middle IS the intentional puzzle
+element, consistent with [[P11]] (P11's tractability warning is about incidental,
+non-puzzle-relevant pit, not a single toggle-bit floor spanning many cells — cell
+count inside one FoldingFloor id doesn't multiply solver state the way per-cell BRIDGE
+choices do). Intended/witness sequence: PICKUP → THROW_E (ray flies the full 25-cell
+pit span for free since FoldingFloor never blocks throws per Ruleset 6.3, lands the
+Cat on ground at (29,10) via the perimeter wall backstop, deliberately off the altar's
+row so the landing cell is never illegal) → MOVE_CAT to (29,8) (a short 2-cell walk
+into altar-adjacency, not a zero-length landing) → SACRIFICE_1 (opens the floor,
+-1 soul) → MOVE_GIRL across the now-open floor to the door. Certified first try:
+minCost 1, slack 8, intentOptimal true, lint [], unusedNonDecoyAltars [], witness
+exactly matches intent with zero deviation. V4 manually confirmed non-bypassable: with
+no BRIDGE/gate mechanic present and FoldingFloor never bridgeable in either state,
+neither the Cat's throw nor the Girl's post-sacrifice crossing has any alternate route
+— both required atoms are structurally mandatory, not merely cheapest. Reusable shape
+for future large-room single-mechanic teaches: put the mechanic's entire footprint (all
+of it, not a token sample) between two full-height spawn/goal strips, and size the
+canvas off the engine's real camera framing rather than the puzzle's minimal decision
+count — "grandiose in scale" per the request brief and "solver-tractable" are not in
+tension here, since a FoldingFloor's cell count is a single toggle bit.
+
+## tutorial_folding_floor_camera_overflow · 2026-08-17 · verdict: player_feedback_bad
+links: [[P15]] [[tutorial_folding_floor]] [[tutorial_folding_floor_v2]] [[THROW_LANE]] [[FOLDING_FLOOR]] · #offscreen_content #camera_overflow
+lesson: tutorial_folding_floor_v2's 31x21 "full-screen" rebuild (sized off
+tutorial_1_variant_1's canvas as precedent) was independently confirmed structurally
+correct - checked the shipped Assets/Prefabs/Levels/Generated/tutorial_folding_floor.prefab
+directly for propertyPath: m_Name overrides and found both value: Door (line ~1144)
+and value: Alter 1 (line ~10266) present and correctly wired, matching the orchestrating
+session's independent finding - but it shipped invisible in play because the game's
+camera is completely static: Assets/Scenes/SampleScene.unity has a Camera component
+at world m_LocalPosition: {x: 0, y: 0, z: -10} with orthographic: 1 and
+orthographic size: 5 (confirmed directly in the scene file, line ~4321), and neither
+GameManager.cs nor LevelManager.cs contains any camera-follow/Cinemachine logic - so
+exactly one fixed window is ever rendered, centered on each level's own local origin
+(EscultPrefabConverter.CellOf's (c.x + 0.5f) * CellSize math, CellSize = 0.64).
+Working the numbers: orthographic size 5 means a world-space viewport of 10 units
+vertically; at CellSize 0.64 that is ~15.6 rows. Horizontal extent depends on the actual
+render aspect (not independently pinned down here), but at a typical 16:9 aspect it
+works out to roughly 27-28 columns - so ~28 columns x ~15 rows is the real hard visible
+ceiling, not a number to re-derive per design. tutorial_1_variant_1's 31x21 canvas is
+the WRONG precedent to copy for "full-screen scale": that level's actual playable content
+is a thin strip well inside the visible window, with the rest of its 31x21 canvas sitting
+off-camera as wall filler for that level's own unrelated reasons (shared coordinate-space
+padding, not a viewport target) - a "big" canvas number copied from another level's file
+size, without checking what fraction of THAT canvas the camera actually shows, silently
+produces off-screen content that is perfectly valid on disk and invisible to the player.
+Fixed by rebuilding at 24x13 (interior 18-column-wide FoldingFloor block spanning the
+full 11-row interior height, same two-columns-left/two-columns-right spawn/altar/door
+shape as v2, just rescaled) - safely inside the ~28x15 ceiling with margin rather than
+"technically fits by half a column." Re-certified first try: minCost 1, slack 8,
+intentOptimal true, lint [], unusedNonDecoyAltars [], identical D-vector profile to
+tutorial_folding_floor_v2 (same shape, smaller scale doesn't change the puzzle logic).
+General rule for every future "full-screen"/"grandiose scale" request: pin the actual
+visible-window cell count from the camera's real numbers (quoted above) BEFORE picking a
+canvas size, and never copy another level's raw canvas dimensions as a scale precedent
+without first confirming how much of that level's own canvas the camera actually shows -
+size validity on disk (walls/altar/door all present and wired) is necessary but not
+sufficient; visibility in the fixed viewport is a separate, unchecked-by-the-solver
+constraint that only a human playtest (or, cheaper, a direct camera-math check like this
+one) catches.

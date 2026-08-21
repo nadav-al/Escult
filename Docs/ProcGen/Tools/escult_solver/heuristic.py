@@ -31,9 +31,9 @@ class Heuristic:
     def __init__(self, level):
         self.level = level
         self._pit_dist = {}          # bridges -> list[int] dist per cell (or None)
-        self._gate_reach = {}        # gate_mask -> int bitset of cells that reach a door
+        self._gate_reach = {}        # (gate_mask, floor_mask) -> int bitset of cells that reach a door
         self._region_min = {}        # (bridges, region_rep) -> pitLB for that region
-        self._relaxed_reach = self._compute_reach(all_gates_open=True, pits_free=True)
+        self._relaxed_reach = self._compute_reach(all_gates_open=True, pits_free=True, all_floors_open=True)
 
     # ---- goal cells: walkable-ish cells adjacent to a door ----
     def _goal_cells(self, passable):
@@ -45,17 +45,34 @@ class Heuristic:
                     goals.append(n)
         return goals
 
-    def _compute_reach(self, all_gates_open, pits_free, gate_mask=0):
+    def _compute_reach(self, all_gates_open, pits_free, gate_mask=0,
+                        all_floors_open=True, floor_mask=0, bridges=0):
         """Bitset of cells from which a door-adjacent cell is reachable
         under the given relaxation. Cells: not wall/altar/door; pits count
         as passable iff pits_free; closed-gate cells block unless
-        all_gates_open."""
+        all_gates_open; PIT-state FoldingFloor cells block unless
+        all_floors_open (mirrors gates — this is the "lockLB" extension,
+        plan section 5.5) — UNLESS the specific cell is already permanently
+        bridged (player correction, 2026-08-17): a bridged floor cell is
+        never a lock-blocker regardless of its floor-open bit, exactly like
+        it's never a lock-blocker in the engine (SetOpen skips it forever).
+        Omitting this caused a real admissibility bug caught by the
+        differential fuzzer: this term is cached on (gate_mask, floor_mask)
+        alone and has no other way to learn that a specific floor cell's
+        crossing was already paid for by a BRIDGE rather than a SACRIFICE,
+        so without the `bridges` correction it kept charging a phantom +1
+        lock cost after the bridge already made the crossing free."""
         lv = self.level
         closed = 0
         if not all_gates_open:
             for gi in range(len(lv.gates)):
                 if not ((gate_mask >> gi) & 1):
                     closed |= lv.gate_cell_masks[gi]
+        if not all_floors_open:
+            for fi in range(len(lv.floors)):
+                if not ((floor_mask >> fi) & 1):
+                    closed |= lv.floor_cell_masks[fi]
+        closed &= ~bridges
         blocked = lv.altar_cell_set | lv.door_cell_set | closed
 
         def passable(c):
@@ -87,8 +104,25 @@ class Heuristic:
         INF = 1 << 30
 
         def weight(c):
-            # cost of entering c: 1 if it's a pit cell still needing a bridge
-            return 1 if (lv.terrain[c] == TER_P and not ((bridges >> c) & 1)) else 0
+            # cost of entering c: 1 if it's a non-floor pit cell still needing
+            # a bridge; 0 for FoldingFloor pit cells, even now that BRIDGE is
+            # legal on them (player correction, 2026-08-17) — re-examined,
+            # not left over by oversight. SACRIFICE opens every cell of a
+            # floor for one shared soul, so the flat +1 lockLB term in h()
+            # already lower-bounds "at least one more soul is needed
+            # somewhere" whenever a floor blocks the only route. Charging
+            # weight 1 PER CELL here too (matching ordinary pit) would
+            # double-count against that same +1: a 1-cell floor blocking the
+            # only corridor would score pit=1 + lockLB=1 = h=2 against a true
+            # remaining cost of 1 (a single BRIDGE or a single SACRIFICE both
+            # solve it) — INADMISSIBLE. Weight 0 stays a valid lower bound
+            # regardless of which mechanism (SACRIFICE or the now-legal
+            # BRIDGE) actually pays for the crossing: h only needs to be <=
+            # the true cost, and 0 <= any nonnegative per-cell cost.
+            # Confirmed empirically: heuristic-on vs. Dijkstra (heuristic-off)
+            # agree on min_cost on hand-built bridge-is-only-route levels.
+            return 1 if (lv.terrain[c] == TER_P and not ((bridges >> c) & 1)
+                         and lv.floor_at[c] < 0) else 0
 
         def passable(c):
             t = lv.terrain[c]
@@ -113,11 +147,13 @@ class Heuristic:
         self._pit_dist[bridges] = dist
         return dist
 
-    def _gate_reach_for(self, gate_mask):
-        r = self._gate_reach.get(gate_mask)
+    def _gate_reach_for(self, gate_mask, floor_mask, bridges):
+        key = (gate_mask, floor_mask, bridges)
+        r = self._gate_reach.get(key)
         if r is None:
-            r = self._compute_reach(all_gates_open=False, pits_free=True, gate_mask=gate_mask)
-            self._gate_reach[gate_mask] = r
+            r = self._compute_reach(all_gates_open=False, pits_free=True, gate_mask=gate_mask,
+                                     all_floors_open=False, floor_mask=floor_mask, bridges=bridges)
+            self._gate_reach[key] = r
         return r
 
     def h(self, layer, girl_region):
@@ -130,5 +166,10 @@ class Heuristic:
             dist = self._pit_dist_for(layer.bridges)
             pit = min(dist[c] for c in layer.regions[girl_region])
             self._region_min[key] = pit
-        gate = 0 if ((self._gate_reach_for(layer.gate_mask) >> girl_region) & 1) else 1
+        # "lockLB": is the door already reachable using only currently-open gates
+        # AND currently-FLOOR (open) FoldingFloors? If not, at least one more
+        # SACRIFICE is needed — a flat +1, same coarse-but-admissible bound
+        # gates already used, now covering both lock kinds (plan section 5.5).
+        gate = 0 if ((self._gate_reach_for(layer.gate_mask, layer.floor_mask, layer.bridges)
+                      >> girl_region) & 1) else 1
         return pit + gate

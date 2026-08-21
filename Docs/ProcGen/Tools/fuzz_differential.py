@@ -13,6 +13,15 @@ the legacy solver parses it but always starts every gate CLOSED; the new
 solver honors it (ruleset section 5.1, matches C#). The fuzzer only emits
 CLOSED gates.
 
+FoldingFloor cells (lowercase glyphs) are generated occasionally too (plan
+section 8.2.1), with wiring that mixes gate and floor targets on the same
+altar. The legacy oracle (solve_esn_legacy.py) has no concept of FoldingFloor
+and never will, so floor-bearing cases SKIP the legacy-oracle leg of
+check_case and are validated only by the self-check: the new solver's
+A*+segments mode vs its blind-exact mode (both FoldingFloor-aware) must
+still agree — this is the automated regression check actually achievable
+today for this mechanic (plan section 8.2 item 1).
+
 Usage:
   python fuzz_differential.py [--cases 2000] [--seed 1] [--jobs 8]
 """
@@ -27,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 GATE_LETTERS = 'AB'
+FLOOR_LETTERS = 'ab'
 
 
 def gen_level(rng):
@@ -41,9 +51,12 @@ def gen_level(rng):
     def free_cells():
         return [(x, y) for x, y in interior if grid[y][x] == '.']
 
+    def pit_cells():
+        return [(x, y) for x, y in interior if grid[y][x] == '~']
+
     cells = free_cells()
     if len(cells) < 5:
-        return None
+        return None, False
     rng.shuffle(cells)
     gx, gy = cells.pop()
     grid[gy][gx] = '@'
@@ -83,20 +96,52 @@ def gen_level(rng):
         if cfg:
             legend.append(f'{gid}: ' + ' '.join(cfg))
 
-    n_altars = rng.choice([0, 1, 1, 2]) if gate_ids or rng.random() < 0.3 else 0
+    # FoldingFloor cells (plan section 8.2.1): straight run of 1-3 cells on
+    # existing pit terrain ('~'), mirroring the gate-generation pattern above
+    # but consuming pit cells (FoldingFloor is always over Pit, no over=
+    # attribute) instead of free ground.
+    has_floor = False
+    n_floors = rng.choice([0, 0, 0, 1, 1]) if rng.random() < 0.4 else 0
+    floor_ids = []
+    pits = pit_cells()
+    for fi in range(n_floors):
+        fid = FLOOR_LETTERS[fi]
+        if not pits:
+            break
+        x0, y0 = pits.pop()
+        run = [(x0, y0)]
+        horiz = rng.random() < 0.5
+        for k in range(1, rng.randint(1, 3)):
+            nx, ny = (x0 + k, y0) if horiz else (x0, y0 + k)
+            if (nx, ny) in pits:
+                pits.remove((nx, ny))
+                run.append((nx, ny))
+            else:
+                break
+        for x, y in run:
+            grid[y][x] = fid
+        floor_ids.append(fid)
+        has_floor = True
+        if rng.random() < 0.5:
+            legend.append(f'{fid}: initial=' + ('PIT' if rng.random() < 0.5 else 'FLOOR'))
+
+    n_altars = rng.choice([0, 1, 1, 2]) if gate_ids or floor_ids or rng.random() < 0.3 else 0
     for ai in range(n_altars):
         if not cells:
             break
         aid = str(ai + 1)
         x, y = cells.pop()
         grid[y][x] = aid
-        if gate_ids and rng.random() < 0.85:
-            k = rng.randint(1, len(gate_ids))
-            targets = rng.sample(gate_ids, k)
+        # mixed gate/floor wiring on the same altar (plan section 8.2.1)
+        pool = list(gate_ids) + list(floor_ids)
+        if pool and rng.random() < 0.85:
+            k = rng.randint(1, len(pool))
+            targets = rng.sample(pool, k)
             legend.append(f'{aid} -> ' + ', '.join(targets))
 
     canvas = [''.join(row) for row in grid]
-    return '\n'.join(canvas) + '\n\n' + '\n'.join(legend) + '\n'
+    esn = '\n'.join(canvas) + '\n\n' + '\n'.join(legend) + '\n'
+    return esn, has_floor
 
 
 def run_new(esn_text, max_states, use_heuristic, segments):
@@ -142,7 +187,7 @@ def run_legacy(esn_text, max_states, tmpdir, tag):
 def check_case(seed_and_opts):
     seed, max_states, tmpdir = seed_and_opts
     rng = random.Random(seed)
-    esn = gen_level(rng)
+    esn, has_floor = gen_level(rng)
     if esn is None:
         return ('skip', seed, None)
     # production config (A* + segment macro) vs pure-exact M1 baseline
@@ -153,6 +198,11 @@ def check_case(seed_and_opts):
              (new['solvable'], new['minCost']) != (blind['solvable'], blind['minCost'])):
         return ('mismatch', seed, {'esn': esn, 'new': new, 'old': blind,
                                    'reason': 'astar+segments vs exact-baseline self-mismatch'})
+    if has_floor:
+        # The legacy oracle has no concept of FoldingFloor and never will
+        # (plan section 8.2 item 1) — the self-check above (both NEW-solver
+        # modes, both FoldingFloor-aware) is the whole check for these cases.
+        return ('ok', seed, None)
     old = run_legacy(esn, max_states, tmpdir, seed)
     npf, opf = 'parse_fail' in new, 'parse_fail' in old
     if npf or opf:

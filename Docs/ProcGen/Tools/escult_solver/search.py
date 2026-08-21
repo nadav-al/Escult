@@ -1,6 +1,6 @@
 """Exact solver over region-abstracted commitment states.
 
-State key: (girl_region, cat_token, gate_mask, bridges)
+State key: (girl_region, cat_token, gate_mask, floor_mask, bridges)
   girl_region : canonical region id (min cell) of the girl's region
   cat_token   : region id (int >= 0) when on ground, CAT_HELD, CAT_DEAD,
                 CAT_ABSENT, or ('L', cell) when in "limbo" — standing on a
@@ -8,7 +8,14 @@ State key: (girl_region, cat_token, gate_mask, bridges)
                 only the GIRL is interlocked, so the legacy solver allows the
                 cat to fire from a wired cell; it may then be inside a closed
                 gate and can only step out to adjacent walkable cells)
-  bridges     : int bitset of bridged pit cells
+  gate_mask   : int bitset, bit=1 means gate OPEN
+  floor_mask  : int bitset, bit=1 means FoldingFloor cell currently FLOOR (open)
+                — a separate, orthogonal bitmask from gate_mask (never merged: a
+                FoldingFloor cell is never a ray/BRIDGE blocker in either state,
+                see FoldingFloor_Implementation_Plan.md section 5.1)
+  bridges     : int bitset of bridged pit cells (may include FoldingFloor cells since the
+                2026-08-17 player correction — a bridged FoldingFloor cell is a permanent,
+                ordinary bridge, exactly like bridged non-floor pit)
 
 Souls are NOT in the key: the search metric is souls spent, so the first
 settlement of a key has minimal spend = maximal remaining souls, and any
@@ -50,7 +57,7 @@ class _Ctx:
         self.ray_escape = False
         self.segments = segments
         self._ray_useful_static = None       # bitset: pit cells with a G-landing ray under SOME mask
-        self._layer_useful = {}              # (gate_mask, bridges) -> bitset of useful pit cells
+        self._layer_useful = {}              # (gate_mask, floor_mask, bridges) -> bitset of useful pit cells
 
     def ray_useful_static(self):
         """Pit cells from which, under at least one gate mask, some throw ray
@@ -100,8 +107,8 @@ def _normalize_cat(lay, cell):
 def expand(ctx, key, souls):
     """Yield (cost, steps, new_key) successor edges, deduped per target."""
     lv = ctx.level
-    girl, cat, gmask, br = key
-    lay = ctx.layers.layer(gmask, br)
+    girl, cat, gmask, fmask, br = key
+    lay = ctx.layers.layer(gmask, fmask, br)
     girl_cells = lay.regions[girl]
     girl_set = set(girl_cells)
     edges = {}
@@ -116,12 +123,12 @@ def expand(ctx, key, souls):
     # ---- PICKUP ----
     if isinstance(cat, int) and cat >= 0 and cat == girl:
         # same region (region ids are canonical cells, so equal ids = same region)
-        emit(0, ['PICKUP'], (girl, CAT_HELD, gmask, br))
+        emit(0, ['PICKUP'], (girl, CAT_HELD, gmask, fmask, br))
     if isinstance(cat, tuple):            # limbo cat: pick up from an adjacent girl cell
         for n in sorted(lv.neighbors[cat[1]]):
             if n in girl_set:
                 mv = [] if n == girl else [f'MOVE_GIRL:{lv.cell_name(n)}']
-                emit(0, mv + ['PICKUP'], (girl, CAT_HELD, gmask, br))
+                emit(0, mv + ['PICKUP'], (girl, CAT_HELD, gmask, fmask, br))
                 break
         # limbo cat steps out to an adjacent region (free)
         seen = set()
@@ -130,11 +137,11 @@ def expand(ctx, key, souls):
                 r = lay.comp[n]
                 if r not in seen:
                     seen.add(r)
-                    emit(0, [f'MOVE_CAT:{lv.cell_name(n)}'], (girl, r, gmask, br))
+                    emit(0, [f'MOVE_CAT:{lv.cell_name(n)}'], (girl, r, gmask, fmask, br))
 
     # ---- HELD: DROP and THROW ----
     if cat == CAT_HELD:
-        emit(0, ['DROP'], (girl, girl, gmask, br))
+        emit(0, ['DROP'], (girl, girl, gmask, fmask, br))
         rays = ctx.rays.rays(gmask)
         for o in girl_cells:
             mv = [] if o == girl else [f'MOVE_GIRL:{lv.cell_name(o)}']
@@ -146,10 +153,10 @@ def expand(ctx, key, souls):
                 if land == RAY_ILLEGAL or land == o:
                     continue
                 if lay.is_walk(land):
-                    emit(0, mv + [f'THROW_{d}'], (girl, lay.comp[land], gmask, br))
+                    emit(0, mv + [f'THROW_{d}'], (girl, lay.comp[land], gmask, fmask, br))
                 elif lv.terrain[land] == TER_P and not ((br >> land) & 1) and souls >= 1:
                     ncat = CAT_DEAD if souls == 1 else girl   # paid recall to girl's cell
-                    emit(1, mv + [f'THROW_{d}(pit)'], (girl, ncat, gmask, br))
+                    emit(1, mv + [f'THROW_{d}(pit)'], (girl, ncat, gmask, fmask, br))
 
     # ---- GROUND/LIMBO cat: SACRIFICE and BRIDGE ----
     if cat_cells is not None and souls >= 1:
@@ -160,18 +167,36 @@ def expand(ctx, key, souls):
             if not stands:
                 continue
             wired = 0
+            wired_floor = 0
             ngmask = gmask
+            nfmask = fmask
             for t in altar.targets:
                 wired |= lv.gate_cell_masks[t]
                 ngmask ^= 1 << t
-            girl_stands = [y for y in girl_cells if not ((wired >> y) & 1)]
+            for t in altar.floor_targets:
+                wired_floor |= lv.floor_cell_masks[t]
+                nfmask ^= 1 << t
+            # Cat-crush check (option (a), plan section 1/5.4): a FoldingFloor
+            # wired to this altar could sit directly adjacent to its own
+            # trigger — filter it out of the candidate cat-landing cells
+            # exactly like V8 already filters the girl's cells. No-op when
+            # this altar has no floor targets. A cell that's already
+            # permanently bridged is exempted (player correction, 2026-08-17):
+            # it's ordinary safe ground now, never touched by SetOpen again.
+            stands = [x for x in stands
+                      if not ((wired_floor >> x) & 1) or ((br >> x) & 1)]
+            if not stands:
+                continue
+            girl_stands = [y for y in girl_cells
+                           if not ((wired >> y) & 1)
+                           and (not ((wired_floor >> y) & 1) or ((br >> y) & 1))]
             if not girl_stands:
-                continue                  # V8 anti-crush: girl has nowhere to stand
-            nlay = ctx.layers.layer(ngmask, br)
+                continue                  # V8 anti-crush: girl has nowhere to stand (gate or floor)
+            nlay = ctx.layers.layer(ngmask, nfmask, br)
             cat_dies = souls == 1
             outcomes = {}
             for y in girl_stands:
-                ngirl = nlay.comp[y]      # y is off all toggled gates ⇒ still walkable
+                ngirl = nlay.comp[y]      # y is off all toggled gates/floors ⇒ still walkable
                 if cat_dies:
                     ok = (ngirl, CAT_DEAD)
                     if ok not in outcomes:
@@ -188,7 +213,7 @@ def expand(ctx, key, souls):
                 if y != girl:
                     steps.append(f'MOVE_GIRL:{lv.cell_name(y)}')
                 steps.append(f'SACRIFICE_{altar.id}')
-                emit(1, steps, (ngirl, ncat, ngmask, br))
+                emit(1, steps, (ngirl, ncat, ngmask, nfmask, br))
 
         if not ctx.segments:
             # exact per-cell BRIDGE (M1 baseline / fallback mode)
@@ -196,7 +221,8 @@ def expand(ctx, key, souls):
             for c in cat_cells:
                 for p in lv.neighbors[c]:
                     if lv.terrain[p] == TER_P and not ((br >> p) & 1) \
-                            and not ((lay.closed_cells >> p) & 1) and p not in cand:
+                            and not ((lay.closed_cells >> p) & 1) \
+                            and not lay.is_walk(p) and p not in cand:
                         cand[p] = c       # cat_cells ascending ⇒ min stand cell
             for p, x in sorted(cand.items()):
                 ngirl, catrep = _merged_reps(lv, lay, [p], girl)
@@ -210,10 +236,10 @@ def expand(ctx, key, souls):
                 if x != cat_cur:
                     steps.append(f'MOVE_CAT:{lv.cell_name(x)}')
                 steps.append(f'BRIDGE_{lv.cell_name(p)}')
-                emit(1, steps, (ngirl, ncat, gmask, br | (1 << p)))
+                emit(1, steps, (ngirl, ncat, gmask, fmask, br | (1 << p)))
         else:
             _expand_bridge_segments(ctx, lay, cat, cat_cells, cat_cur,
-                                    girl, gmask, br, souls, emit)
+                                    girl, gmask, fmask, br, souls, emit)
 
     return edges.values()
 
@@ -237,7 +263,12 @@ def _layer_ray_useful(ctx, lay):
     """Bitset of pit cells with a throw ray landing on a currently walkable
     cell (per layer, cached). Covers bridged-pit landings the static
     ground-landing set can't see."""
-    key = (lay.gate_mask, lay.bridges)
+    # Must include floor_mask: lay.is_walk(land) now depends on which FoldingFloor
+    # cells are currently open, so a cache keyed on gate_mask+bridges alone would
+    # return a stale usefulness bitset for a different floor state (a false negative
+    # here — a genuinely useful bridge target masked as not-useful — risks the
+    # BRIDGE-SEGMENT macro's exactness, not just its performance).
+    key = (lay.gate_mask, lay.floor_mask, lay.bridges)
     u = ctx._layer_useful.get(key)
     if u is not None:
         return u
@@ -257,7 +288,7 @@ def _layer_ray_useful(ctx, lay):
 
 
 def _expand_bridge_segments(ctx, lay, cat, cat_cells, cat_cur,
-                            girl, gmask, br, souls, emit):
+                            girl, gmask, fmask, br, souls, emit):
     """BRIDGE-SEGMENT macro: extend a shortest bridgeable pit path from the
     cat's region to each USEFUL pit cell, paying 1 soul per cell. Exactness
     rests on the every-bridged-cell-is-used lemma: minimal solutions never
@@ -275,8 +306,18 @@ def _expand_bridge_segments(ctx, lay, cat, cat_cells, cat_cur,
     cat_region = lay.comp[cat_cells[0]] if lay.is_walk(cat_cells[0]) else None
 
     def bridgeable(x):
+        # FoldingFloor cells are bridgeable under the exact same rule as
+        # ordinary pit (player correction, 2026-08-17 — supersedes plan
+        # section 5.3's original "never bridgeable" design): not already
+        # bridged, not covered by a closed gate, and — the one extra wrinkle
+        # vs. ordinary pit — not currently walkable via an OPEN floor (solid
+        # ground right now is not a pit to bridge; mirrors the engine's
+        # hellMap.HasTile gate in CatInteractController.catFacingPit()). For
+        # a non-floor pit cell `not lay.is_walk(x)` is always true already
+        # given the first two clauses, so the rule is genuinely identical.
         return lv.terrain[x] == TER_P and not ((br >> x) & 1) \
-            and not ((lay.closed_cells >> x) & 1)
+            and not ((lay.closed_cells >> x) & 1) \
+            and not lay.is_walk(x)
 
     def useful(t):
         if (ray_useful >> t) & 1:
@@ -344,7 +385,7 @@ def _expand_bridge_segments(ctx, lay, cat, cat_cells, cat_cur,
         for i in range(1, len(path)):
             steps.append(f'MOVE_CAT:{lv.cell_name(path[i - 1])}')
             steps.append(f'BRIDGE_{lv.cell_name(path[i])}')
-        emit(k, steps, (ngirl, ncat, gmask, nbr))
+        emit(k, steps, (ngirl, ncat, gmask, fmask, nbr))
 
 
 def solve(level, max_cost=30, max_states=300000, use_heuristic=True, segments=True,
@@ -391,7 +432,7 @@ def _bounded_solve(level, ctx, heur, max_cost, max_states):
     Special probe call (heur set, max_cost None): validates the start state
     and stores h(start) in ctx.h0; returns a Result only on start errors."""
     res = Result()
-    lay0 = ctx.layers.layer(level.initial_gate_mask, 0)
+    lay0 = ctx.layers.layer(level.initial_gate_mask, level.initial_floor_mask, 0)
 
     if not lay0.is_walk(level.girl):
         res.error = 'girl spawn is not on a walkable cell'
@@ -404,7 +445,7 @@ def _bounded_solve(level, ctx, heur, max_cost, max_states):
         cat0 = lay0.comp[level.cat]
     else:
         cat0 = CAT_ABSENT
-    start = (girl0, cat0, level.initial_gate_mask, 0)
+    start = (girl0, cat0, level.initial_gate_mask, level.initial_floor_mask, 0)
 
     if heur is not None and max_cost is None:      # probe call: h(start) only
         h0 = heur.h(lay0, girl0)
@@ -437,7 +478,7 @@ def _bounded_solve(level, ctx, heur, max_cost, max_states):
         if key in settled or dist.get(key) != (cost, nsteps):
             continue
 
-        lay = ctx.layers.layer(key[2], key[3])
+        lay = ctx.layers.layer(key[2], key[3], key[4])
         if heur is not None:
             h = hval.get(key)
             if h is None:

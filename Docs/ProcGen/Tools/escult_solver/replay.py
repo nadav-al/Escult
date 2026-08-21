@@ -60,12 +60,13 @@ class _Replay:
         self.cat = level.cat if level.cat >= 0 else None    # cell | 'HELD' | 'DEAD' | None
         self.souls = level.souls
         self.gmask = level.initial_gate_mask
+        self.fmask = level.initial_floor_mask
         self.bridges = 0
         self.spent = 0
 
     # -- helpers ---------------------------------------------------------
     def layer(self):
-        return self.layers.layer(self.gmask, self.bridges)
+        return self.layers.layer(self.gmask, self.fmask, self.bridges)
 
     def state_summary(self):
         lv = self.lv
@@ -78,6 +79,8 @@ class _Replay:
             'souls': self.souls,
             'gates': {g.id: ('OPEN' if (self.gmask >> gi) & 1 else 'CLOSED')
                       for gi, g in enumerate(lv.gates)},
+            'floors': {f.id: ('FLOOR' if (self.fmask >> fi) & 1 else 'PIT')
+                       for fi, f in enumerate(lv.floors)},
             'bridges': [lv.cell_name(c) for c in range(lv.N) if (self.bridges >> c) & 1],
         }
 
@@ -197,17 +200,35 @@ class _Replay:
             wired = 0
             for t in altar.targets:
                 wired |= lv.gate_cell_masks[t]
+            wired_floor = 0
+            for t in altar.floor_targets:
+                wired_floor |= lv.floor_cell_masks[t]
+            # V8 anti-crush, extended to FoldingFloor cells for BOTH characters
+            # (option (a), plan section 1/5.4/5.6 reviewer correction #1): unlike
+            # a gate closing under the cat (legal "limbo"), a FoldingFloor cell
+            # the cat itself is standing on must never be allowed to fold under
+            # it — same rule search.py's `stands` filtering already enforces.
+            # A permanently-bridged cell is exempted (player correction,
+            # 2026-08-17): it's ordinary safe ground now, never touched by
+            # SetOpen again, so standing on it carries no crush risk.
+            if (wired_floor >> stand) & 1 and not ((self.bridges >> stand) & 1):
+                return (f'V8 anti-crush: cat would be standing on FoldingFloor cell wired to '
+                        f'altar {aid} when it fires — crush-blocked (cat side)')
             girl = self.girl
-            if (wired >> girl) & 1:          # V8: auto-reposition if possible
-                cand = sorted(c for c in self._region_cells(girl) if not ((wired >> c) & 1))
+            girl_wired = wired | (wired_floor & ~self.bridges)
+            if (girl_wired >> girl) & 1:                 # V8: auto-reposition if possible
+                cand = sorted(c for c in self._region_cells(girl)
+                              if not ((girl_wired >> c) & 1))
                 if not cand:
-                    return (f'V8 anti-crush: girl is standing on a gate wired to altar {aid} '
+                    return (f'V8 anti-crush: girl is standing on a gate/floor wired to altar {aid} '
                             'and her region has no free cell')
                 girl = cand[0]
             self.cat = stand
             self.girl = girl
             for t in altar.targets:
                 self.gmask ^= 1 << t
+            for t in altar.floor_targets:
+                self.fmask ^= 1 << t
             self.souls -= 1
             self.spent += 1
             if self.souls == 0:
@@ -230,6 +251,13 @@ class _Replay:
             lay = self.layer()
             if (lay.closed_cells >> p) & 1:
                 return f'{lv.cell_name(p)} is covered by a CLOSED gate'
+            # FoldingFloor cells are bridgeable under the exact same rule as ordinary pit
+            # (player correction, 2026-08-17 — supersedes the original "never bridgeable"
+            # design). The one extra wrinkle: a currently-OPEN floor cell is solid ground
+            # right now, not a pit — mirrors the engine's hellMap.HasTile gate.
+            if lv.floor_at[p] >= 0 and lay.is_walk(p):
+                return (f'{lv.cell_name(p)} is a FoldingFloor cell currently in FLOOR '
+                         '(open) state — not a pit right now, cannot BRIDGE it')
             stand = self.cat if p in lv.neighbors[self.cat] else self._cat_stand_for(p)
             if stand is None:
                 return f'cat cannot reach any cell adjacent to {lv.cell_name(p)}'

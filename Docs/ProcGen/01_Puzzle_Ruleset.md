@@ -35,7 +35,7 @@ door machinery is never exercised). All locking is done with gates.
 | Gate   | cell set (over `G` or `P`!) | OPEN/CLOSED | CLOSED ⇒ its cells act as `W` (blocks walk, blocks throw, forbids BRIDGE under it). OPEN ⇒ underlying terrain applies. A gate over `P` still needs a bridge after opening. |
 | Altar  | 1 cell (blocks walk, **not** throw rays — Cat flies over; illegal landing cell) | none (stateless trigger) | Cat on an adjacent cell may SACRIFICE: **toggles ALL wired gates** (XOR — re-use re-closes; parity puzzles are intentional) |
 | Door   | 1 cell (blocks walk **and throw rays** — engine: door is Wall-layer, a legal backstop) | none (**always open**) | Win = Girl adjacent to the door. Doors are never locked and never altar-wired — put a gate in front of the door when the exit itself must be locked |
-| FoldingFloor *(proposed, see 6.3)* | cell set (always over `P`) | FLOOR/PIT | Altar-wired like a gate, but toggles the underlying **terrain** instead of adding a Wall: PIT ⇒ ordinary `P` (Cat flies over, needs BRIDGE to cross); FLOOR ⇒ walkable `G`, crossable free, no bridge needed. Unlike a gate, does not block throw rays in either state. |
+| FoldingFloor (see 6.3) | cell set (always over `P`) | FLOOR/PIT | Altar-wired like a gate, but toggles the underlying **terrain** instead of adding a Wall: PIT ⇒ ordinary `P` (Cat flies over, cannot be bridged); FLOOR ⇒ walkable `G`, crossable free every time, no bridge purchase. Unlike a gate, does not block throw rays in either state — a throw whose ray happens to cross a FoldingFloor bypasses it for free regardless of PIT/FLOOR state, so align the mechanic away from any throw lane unless that bypass is intended. |
 | Girl   | 1 cell | position, `carrying` flag | Mandatory. The only win-relevant character |
 | Cat    | 1 cell | position ∨ HELD ∨ DEAD; `souls` | The resource-bearer. Optional per level (`cat_in_level=false` ⇒ girl-only level) |
 
@@ -166,7 +166,7 @@ Terrain (exactly one per cell):
 | `#` Wall | `.` Ground | `~` Pit |
 
 Overlays (a cell's glyph; ground is assumed beneath unless the legend says `over=PIT`):
-| `@` Girl spawn | `C` Cat spawn | `1`–`9` Altar (its id) | `A`–`Z` Gate cell (same letter = same gate) | `O` Door (always open) | `=` Bridge (state/solution sketches only) |
+| `@` Girl spawn | `C` Cat spawn | `1`–`9` Altar (its id) | `A`–`Z` Gate cell (same letter = same gate) | `a`–`z` FoldingFloor cell (same letter = same floor; always over Pit, no `over=` attribute) | `O` Door (always open) | `=` Bridge (state/solution sketches only) |
 
 Reserved letters `C`, `O`, `X` are never used as gate ids (`C` = Cat, `O` = Door;
 `X` was the closed-door glyph before v1.1 and stays reserved so old sketches
@@ -315,7 +315,7 @@ precondition/effect on grid state, cost stated in souls (or a new declared
 resource). Reserved candidates seen in the engine: soul pickups (`IncreaseSoul`),
 platforms (`Platform` layer), steppables (`Steppable` tag).
 
-### 6.3 FoldingFloor — proposed, not yet implemented
+### 6.3 FoldingFloor — implemented 2026-08-17
 
 Requested by player review (`Review_260817_01.md`, 2026-08-17): "triggered by
 altars, switch between a pit and a walkable floor. Behind the scenes can work
@@ -338,37 +338,58 @@ instead of a purely defensive relock.
 Differences from `gate_altar_toggle` that make this a distinct mechanic, not a
 gate reskin:
 - A CLOSED gate acts like `W` (blocks walk **and** throw, forbids BRIDGE under
-  it). A PIT-state FoldingFloor acts like ordinary `P` — Cat still flies over
-  it on a throw, and (open design question below) may still be bridgeable.
+  it). A PIT-state FoldingFloor acts like ordinary `P` in every respect,
+  **including BRIDGE-eligibility** — Cat still flies over it on a throw, and
+  can BRIDGE it exactly like ordinary pit (player correction, 2026-08-17;
+  supersedes the original 2026-08-17 build's "never bridgeable in either
+  state" design — see `Docs/ProcGen/FoldingFloor_Implementation_Plan.md`
+  section 5.3 for that original reasoning). Once bridged, a specific cell is
+  a **permanent** bridge from then on, exactly like bridged ordinary pit: the
+  floor's SACRIFICE still fires, still costs a soul, and still toggles the
+  floor's own open/closed bit, but has zero further effect on any
+  individually-bridged cell — that cell has graduated out of the floor's tile
+  control for good. Walkability of a FoldingFloor cell is therefore
+  `floorOpenBit(cell) OR isBridged(cell)`, a plain OR. A currently-OPEN
+  FoldingFloor cell is solid ground, not a pit, so it cannot itself be
+  BRIDGEd (nothing to bridge).
 - Crossing an OPEN FoldingFloor is free (0 souls) every time, same as any `G`
   cell — unlike `BRIDGE`, which is a permanent 1-soul-per-cell purchase. This
   is the mechanic's actual novelty: pay 1 soul (SACRIFICE) once to open a
   *multi-cell*, *reversible* crossing, versus N souls to permanently bridge N
   pit cells. Trades cost for reversibility — a PARITY_TWIST can re-close it.
+- **Does not block throw rays in either state** (unlike a CLOSED gate). A throw
+  whose ray happens to cross a FoldingFloor's cells passes over it for free,
+  regardless of PIT/FLOOR state — confirmed as a real design trap during
+  implementation (a first sanity-test draft accidentally gave two independent
+  cost-1 solutions instead of one motivated one). Design levels so no throw
+  lane's flight path crosses a FoldingFloor unless the bypass is intended.
 
-**Open design question — must be settled before engine work starts:**
-what happens if a character stands on a FoldingFloor cell that a SACRIFICE
-folds back to PIT? Two options, not yet decided:
-  (a) *Safe default, recommended*: extend V8's anti-crush interlock — SACRIFICE
-      is illegal while anyone stands on any cell of a wired FoldingFloor,
-      exactly like it already is for gates. Zero new failure states, reuses a
-      proven precedent, cheapest to implement in both engine and solver.
-  (b) *New trap tool*: folding it closed under a standing character causes a
-      fall (Girl: reset/death: Cat: pit-landing soul cost, same as a failed
-      throw) — more expressive (a genuinely new hazard/trap shape) but adds a
-      new failure mode to specify, engine-test, and add to the solver's state
-      machine, and a corresponding new V-check.
-Also needs: an ESN glyph distinct from gate letters (proposal: lowercase
-`a`-`z` for FoldingFloor ids, mirroring uppercase `A`-`Z` for gates, with a
-legend line `a: initial=PIT`), a `FoldingFloorController` engine component
-mirroring `GateContoller` but swapping the Hell/Ground tile + collider instead
-of a Wall-layer tilemap, and solver-model support (`EscultSolver.cs` /
-`escult_solver/model.py`) for the new per-cell walkable-state bit and its
-interaction with `bridges` (does a previously-paid BRIDGE on a FoldingFloor
-cell persist through a later fold-to-PIT, or was bridging never legal on a
-FoldingFloor cell in the first place? — the "behind the scenes... but with
-floor" framing in the request suggests bridging should be disallowed on
-FoldingFloor cells entirely, keeping FLOOR/PIT as the only two states).
-Not yet built: no engine component, no solver support, no ESN glyph, no
-generator atom. Do not use in generated levels until this is resolved and
-implemented — this section is a spec to build against, not a shipped feature.
+**Open design question — resolved as (a):** what happens if a character stands
+on a FoldingFloor cell that a SACRIFICE folds back to PIT? Extended V8's
+anti-crush interlock: SACRIFICE is illegal while **either** character (not
+girl-only, unlike gates) stands on any cell of a wired FoldingFloor, direction-
+agnostic (blocked even if this particular fire would open it), exactly
+mirroring V8's existing "even to currently-OPEN gates" precedent. Zero new
+failure states, no fall/death sequence, no new V-check id — V8's *scope* grew,
+its number didn't. A permanently-bridged cell (see above, 2026-08-17) is
+exempt from this interlock: it can never fold under anyone, so standing on it
+no longer counts as "under a FoldingFloor" for V8 purposes.
+
+ESN glyph: lowercase `a`-`z`, mirroring uppercase `A`-`Z` for gates (always
+over Pit, no `over=` attribute accepted). Legend: `a: initial=PIT` or
+`a: initial=FLOOR` (default, if the line is omitted, is `PIT`). Wire it from
+an altar exactly like a gate: `1 -> a` in the legend.
+
+**Built 2026-08-17**: engine component (`FoldingFloorController.cs`), full
+solver-model support in both `EscultSolver.cs` (C#) and the Python reference
+solver (kept differentially correct — see
+`Docs/ProcGen/FoldingFloor_Implementation_Plan.md` for the implementation
+record, including one real bug the build caught: a stale ray-usefulness cache
+that didn't originally account for floor state), ESN parser/serializer, and
+validator/D-vector plumbing. No saved prefab asset needed: `EscultPrefabConverter`
+builds a FoldingFloor's GameObject directly (`AddComponent<FoldingFloorController>`),
+the same way it already builds the "BEST: n" panel with no prefab — and its
+cell-highlight outline reuses the existing `bridgeOutline.prefab` (a folding
+floor is bridge-like terrain) rather than needing bespoke new art. Nothing
+manual is required before a FoldingFloor level can go end-to-end through the
+converter.

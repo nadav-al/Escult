@@ -125,7 +125,8 @@ public class CatInteractController : MonoBehaviour
         {
             if (alterNearby)
             {
-                if (!alterController.GirlUnderGates(girl.position))
+                if (!alterController.GirlUnderGates(girl.position) &&
+                    !alterController.AnyoneUnderFoldingFloors(girl.position, transform.position))
                 {
                     animator.SetBool("CatSacrificed", true);
                     isSacrificeAnimationPlaying = true;
@@ -145,6 +146,10 @@ public class CatInteractController : MonoBehaviour
                 soulsCtrl.DecreaseSoul();
                 hellMap.SetTile(catBridgePositions.Last(), null);
                 groundMap.SetTile(catBridgePositions.Last(), bloodTile);
+                // If this cell belongs to a FoldingFloor, it just graduated out of that
+                // floor's tile control permanently — same as ordinary pit, a bridge never
+                // reverts, so the owning controller must stop touching it on future toggles.
+                gameManager.getLevel().MarkFoldingFloorCellBridged(catBridgePositions.Last());
                 if (soulsCtrl.IsDead())
                 {
                     bloodOutline.SetActive(false);
@@ -185,8 +190,12 @@ public class CatInteractController : MonoBehaviour
                 break;
         }
 
+        // A FoldingFloor cell is bridgeable exactly like ordinary pit whenever it is
+        // currently showing as a PIT (hellMap.HasTile is only true in that state —
+        // FoldingFloorController.SetOpen clears the Hell tile the moment it opens), so
+        // there is deliberately no extra hasFoldingFloor() exclusion here anymore.
         if (gameObject.layer != Layers.Air && hellMap.HasTile(catCellLookPos) &&
-            (!gameManager.getLevel().hasGates(catCellLookPos)))
+            !gameManager.getLevel().hasGates(catCellLookPos))
         {
             bloodOutline.SetActive(true);
             bloodOutline.transform.position = hellMap.GetCellCenterWorld(catCellLookPos);

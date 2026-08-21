@@ -67,15 +67,33 @@ namespace Escult.ProcGen
                 gates.Add($"{{ \"id\": {J(g.Id)}, \"cells\": {Cells(t, g.Cells)}, \"initialClosed\": {(g.InitialClosed ? "true" : "false")}, \"overPit\": {(g.OverPit ? "true" : "false")} }}");
             sb.AppendLine("  \"gates\":  [ " + string.Join(",\n              ", gates) + " ],");
 
+            // Schema decision (plan section 5.7 reviewer correction #4): "targets" and
+            // "floorTargets" are kept as SEPARATE JSON arrays, matching Python's
+            // artifacts.py::build_level_json exactly. C#'s Altar.Targets is internally a single
+            // flat List<string> mixing gate/floor ids "for free" (Topology.FloorIndex vs
+            // GateIndex disambiguates which is which) — the split below is purely a JSON-shape
+            // concern so both languages' level.json output agrees for any FoldingFloor-wired
+            // level; it changes nothing about the internal model.
             var altars = new List<string>();
             foreach (var a in t.Altars)
-                altars.Add($"{{ \"id\": {J(a.Id)}, \"cell\": {Cell(t, a.Cell)}, \"targets\": {Strings(a.Targets)} }}");
+            {
+                var gateTargets = new List<string>();
+                var floorTargets = new List<string>();
+                foreach (var tg in a.Targets)
+                    (t.FloorIndex(tg) >= 0 ? floorTargets : gateTargets).Add(tg);
+                altars.Add($"{{ \"id\": {J(a.Id)}, \"cell\": {Cell(t, a.Cell)}, \"targets\": {Strings(gateTargets)}, \"floorTargets\": {Strings(floorTargets)} }}");
+            }
             sb.AppendLine("  \"altars\": [ " + string.Join(",\n              ", altars) + " ],");
 
             var doors = new List<string>();
             foreach (var d in t.Doors)
                 doors.Add($"{{ \"id\": {J(d.Id)}, \"cell\": {Cell(t, d.Cell)}, \"initialOpen\": {(d.InitialOpen ? "true" : "false")} }}");
             sb.AppendLine("  \"doors\":  [ " + string.Join(",\n              ", doors) + " ],");
+
+            var floors = new List<string>();
+            foreach (var f in t.FoldingFloors)
+                floors.Add($"{{ \"id\": {J(f.Id)}, \"cells\": {Cells(t, f.Cells)}, \"initialPit\": {(f.InitialPit ? "true" : "false")} }}");
+            sb.AppendLine("  \"floors\": [ " + string.Join(",\n              ", floors) + " ],");
 
             string cat = t.CatSpawn >= 0 ? Cell(t, t.CatSpawn) : "[-1,-1]";
             sb.AppendLine($"  \"spawns\": {{ \"girl\": {Cell(t, t.GirlSpawn)}, \"cat\": {cat}, \"catInLevel\": {(t.CatInLevel ? "true" : "false")} }},");

@@ -60,16 +60,18 @@ S1–S5 constructive stages        agent authors ESN directly
 | `FINALE_SACRIFICE` | budget engineered so the last bridge kills the Cat; remaining path is Girl-walkable | — | D2 |
 | `BAIT_BRIDGE` *(trap)* | a bridgeable-looking gap parallel to the intended THROW_LANE whose full cost exceeds the slack (the final-level pattern) | trap | D3 |
 | `DECOY_ALTAR` *(trap)* | altar whose firing only re-locks gates the player needs open | trap | D3 D10 |
+| `FOLDING_FLOOR` | altar-wired cell set over pit (lowercase ESN letter), toggles PIT⇄FLOOR; crossing FLOOR is free and reversible every time; a PIT-state cell is BRIDGE-able exactly like ordinary pit and a bridged cell is permanent (player correction, 2026-08-17 — see Ruleset 6.3), does not block throw rays (keep it out of any throw lane's flight path) | 1 | D1 D2 D4 D5 |
 
 Atoms chain: the *key* of one lock is placed behind the *door* of the next.
 New mechanics (Ruleset section 6) extend this table with their own atoms.
 
-**Proposed, not yet available:** `FOLDING_FLOOR` (Ruleset section 6.3) — an
-altar-toggled pit/floor cell set, requested by player review 2026-08-17 to give
-PARITY_TWIST re-fires a motivated payoff instead of a pure defensive relock
-(see `drowned_choir_playtest` in `level_records.md`). Not usable yet: no engine
-component, no solver support, no ESN glyph — do not author levels with it
-until Ruleset 6.3's open design question is resolved and it is implemented.
+`FOLDING_FLOOR` (Ruleset section 6.3, built 2026-08-17): use it where a
+PARITY_TWIST re-fire would otherwise just re-lock an already-crossed gate for
+no player-visible reason (see `drowned_choir_playtest`/[[P14]] in
+`level_records.md`) — wire the re-fire to *open* a folding floor instead, so
+the second altar's payoff is a new crossing rather than pure busywork. Anti-
+crush is direction-agnostic and covers **both** characters (unlike gates,
+which are girl-only) — see Ruleset 6.3 for the full resolved semantics.
 
 ### 1.3 Reference solver requirements
 

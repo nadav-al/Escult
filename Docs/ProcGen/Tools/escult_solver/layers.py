@@ -20,16 +20,17 @@ RAY_ILLEGAL = -2
 
 
 class Layer:
-    __slots__ = ('gate_mask', 'bridges', 'walk', 'comp', 'regions',
+    __slots__ = ('gate_mask', 'floor_mask', 'bridges', 'walk', 'comp', 'regions',
                  '_door_cells_of_region', 'closed_cells')
 
-    def __init__(self, gate_mask, bridges):
+    def __init__(self, gate_mask, floor_mask, bridges):
         self.gate_mask = gate_mask
+        self.floor_mask = floor_mask
         self.bridges = bridges
         self.walk = 0                # int bitset of walkable cells
         self.comp = {}               # walkable cell -> region id (min cell)
         self.regions = {}            # region id -> sorted list of cells
-        self.closed_cells = 0        # int bitset of closed-gate cells
+        self.closed_cells = 0        # int bitset of closed-gate cells (gates only — see model.py)
         self._door_cells_of_region = None
 
     def is_walk(self, c):
@@ -55,23 +56,31 @@ class LayerCache:
         self.level = level
         self._layers = {}
 
-    def layer(self, gate_mask, bridges):
-        key = (gate_mask, bridges)
+    def layer(self, gate_mask, floor_mask, bridges):
+        key = (gate_mask, floor_mask, bridges)
         lay = self._layers.get(key)
         if lay is not None:
             return lay
         lv = self.level
-        lay = Layer(gate_mask, bridges)
+        lay = Layer(gate_mask, floor_mask, bridges)
         closed = 0
         for gi in range(len(lv.gates)):
             if not ((gate_mask >> gi) & 1):
                 closed |= lv.gate_cell_masks[gi]
+        # FoldingFloor cells are deliberately NEVER added to closed_cells: they
+        # must stay fully orthogonal to the gate/ray-blocker machinery (plan
+        # section 5.1) — a PIT-state FoldingFloor behaves like ordinary Pit
+        # (fly-over, non-walkable), not like a closed gate.
         lay.closed_cells = closed
         blocked_overlay = lv.altar_cell_set | lv.door_cell_set | closed
+        floor_open_mask = 0          # union of currently-FLOOR (open) FoldingFloor cells
+        for fi in range(len(lv.floors)):
+            if (floor_mask >> fi) & 1:
+                floor_open_mask |= lv.floor_cell_masks[fi]
         walk = 0
         for c in range(lv.N):
             t = lv.terrain[c]
-            if t == TER_G or (t == TER_P and (bridges >> c) & 1):
+            if t == TER_G or (t == TER_P and ((bridges >> c) & 1 or (floor_open_mask >> c) & 1)):
                 if not ((blocked_overlay >> c) & 1):
                     walk |= 1 << c
         lay.walk = walk

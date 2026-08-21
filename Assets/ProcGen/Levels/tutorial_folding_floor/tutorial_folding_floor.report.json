@@ -1,0 +1,27 @@
+{
+  "tier": "tutorial",
+  "vectors": {
+    "D1": 1,
+    "D2": 8,
+    "D3": 0,
+    "D4": 1,
+    "D5": 1,
+    "D6": 2,
+    "D7": 2,
+    "D8": 1,
+    "D9": 2,
+    "D10": 0
+  },
+  "checks": {
+    "V1": "PASS - solver lint reports no perimeter breach",
+    "V2": "PASS - solved from the initial state (verdictLevel certified)",
+    "V3": "PASS - minCost 1 <= soulBudget 9, ledger never negative (enforced by solver)",
+    "V4": "PASS - witness [PICKUP, THROW_E, MOVE_CAT:22,3, SACRIFICE_1, MOVE_GIRL:22,8] matches the intended sequence exactly except for an inert choice of which cell adjacent to the altar the Cat stops on (22,3 vs the intended 22,5 - both are orthogonally adjacent to altar 1 at (22,4), same cost). Both required atoms are strictly cheapest, not merely used: THROW_LANE is the Cat's only free way to reach the far ground block before the floor opens - a raw self-BRIDGE across the 18-cell floor is legal (as of the 2026-08-17 correction, a PIT-state FoldingFloor cell bridges exactly like ordinary pit) but costs 18 souls against a 9-soul budget, so it is not a bypass, just unaffordable, and the certified witness correctly never uses it. FOLDING_FLOOR's SACRIFICE_1 is the Girl's only way to cross the pit gap (she can never be thrown and cannot bridge). minCost=1 is the true floor - the single SACRIFICE is the minimum possible spend for any crossing of an all-pit middle span with no parallel route around it, and no cost-tied bypass exists either (18-soul self-bridge is nowhere near tied with a 1-soul sacrifice). intentOptimal=true and the hand diff agree.",
+    "V5": "PASS - solver lint reports both spawns have a legal initial move",
+    "V6": "PASS - unusedNonDecoyAltars is empty",
+    "V7": "PASS - no cat action found after cat death in the witness",
+    "V8": "PASS - anti-crush interlock is enforced inside the solver itself; a witness violating it could not have been certified",
+    "V9": "PASS - Escult is pure turn-based grid logic, no timing/physics dependency exists to violate"
+  },
+  "solutionCount": 1
+}

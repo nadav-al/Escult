@@ -123,6 +123,8 @@ namespace Escult.ProcGen
                 }
                 foreach (var d in t.Doors)
                     if (!s.UsedDoors.Contains(d.Id) && !t.Decoys.Contains(d.Id)) irrelevant.Add("door " + d.Id);
+                foreach (var f in t.FoldingFloors)
+                    if (!s.UsedFloors.Contains(f.Id) && !t.Decoys.Contains(f.Id)) irrelevant.Add("floor " + f.Id);
                 string status = !s.Solvable ? "INFO" : irrelevant.Count == 0 ? "PASS" : "FAIL";
                 string note = irrelevant.Count == 0
                     ? "every element is used in some minimal solution or tagged decoy"
@@ -133,7 +135,7 @@ namespace Escult.ProcGen
 
             // V7/V8/V9: enforced by the solver's action model itself
             rep.Checks.Add(new CheckResult { Id = "V7", Status = "PASS", Note = "solver locks all cat actions at souls=0 (by construction)" });
-            rep.Checks.Add(new CheckResult { Id = "V8", Status = "PASS", Note = "anti-crush interlock enforced inside successor generation (by construction)" });
+            rep.Checks.Add(new CheckResult { Id = "V8", Status = "PASS", Note = "anti-crush interlock enforced inside successor generation (by construction) — covers every wired gate cell and every FoldingFloor cell, checked against both characters" });
             rep.Checks.Add(new CheckResult { Id = "V9", Status = "PASS", Note = "abstract model is deterministic by definition" });
 
             // lint roll-up
@@ -200,7 +202,9 @@ namespace Escult.ProcGen
                         }
                         else
                         {
-                            foreach (var cell in t.Gates[t.GateIndex(tg)].Cells)
+                            int fi = t.FloorIndex(tg);
+                            var cells = fi >= 0 ? t.FoldingFloors[fi].Cells : t.Gates[t.GateIndex(tg)].Cells;
+                            foreach (var cell in cells)
                             {
                                 int d = Math.Abs(t.Col(cell) - t.Col(a.Cell)) + Math.Abs(t.Row(cell) - t.Row(a.Cell));
                                 if (d < best) best = d;

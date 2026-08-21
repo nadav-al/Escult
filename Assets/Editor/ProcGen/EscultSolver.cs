@@ -60,7 +60,7 @@ namespace Escult.ProcGen
 
         class Node
         {
-            public int Girl; public byte Cat; public int CatCell; public int GateMask;
+            public int Girl; public byte Cat; public int CatCell; public int GateMask; public int FloorMask;
             public ulong[] Bridges;
         }
 
@@ -74,6 +74,7 @@ namespace Escult.ProcGen
             public HashSet<string> UsedAltars = new HashSet<string>();
             public HashSet<string> UsedGates = new HashSet<string>();
             public HashSet<string> UsedDoors = new HashSet<string>();
+            public HashSet<string> UsedFloors = new HashSet<string>();
             public int WitnessThrows, WitnessMaxAltarFires, WitnessAlternations, WitnessLength, WitnessCostedActions;
             public bool RayEscape;                 // a reachable throw ray left the canvas (V1 violation witnessed)
             public bool AuditComplete = true;      // false: node cap truncated the phase-2 audit numbers
@@ -98,14 +99,14 @@ namespace Escult.ProcGen
         Dictionary<string, Layer> layerCache = new Dictionary<string, Layer>();
         Dictionary<int, int[][]> rayCache = new Dictionary<int, int[][]>();
         Dictionary<string, int[]> pitDistCache = new Dictionary<string, int[]>();
-        Dictionary<int, bool[]> gateReachCache = new Dictionary<int, bool[]>();
-        bool[] relaxedReach;                                      // gates open + pits free
+        Dictionary<string, bool[]> gateReachCache = new Dictionary<string, bool[]>();
+        bool[] relaxedReach;                                      // gates open + floors open + pits free
         ulong[] rayUsefulStatic;                                  // pit cells with a ground landing under SOME mask
         Dictionary<string, ulong[]> layerRayUseful = new Dictionary<string, ulong[]>();
 
         class Layer
         {
-            public int GateMask; public ulong[] Bridges; public string BridgeKey;
+            public int GateMask; public int FloorMask; public ulong[] Bridges; public string BridgeKey;
             public bool[] Walk;
             public int[] Comp;                                    // cell -> region id (min cell) | -1
             public Dictionary<int, List<int>> Regions = new Dictionary<int, List<int>>();
@@ -132,29 +133,34 @@ namespace Escult.ProcGen
 
         string Key(Node s)
         {
-            return s.Girl + "|" + s.Cat + "|" + s.CatCell + "|" + s.GateMask + "|" + HexKey(s.Bridges);
+            return s.Girl + "|" + s.Cat + "|" + s.CatCell + "|" + s.GateMask + "|" + s.FloorMask + "|" + HexKey(s.Bridges);
         }
 
         // ------------------------------------------------------------------
         // layers and rays
         // ------------------------------------------------------------------
-        Layer GetLayer(int gateMask, ulong[] bridges)
+        Layer GetLayer(int gateMask, int floorMask, ulong[] bridges)
         {
             string bk = HexKey(bridges);
-            string key = gateMask + "/" + bk;
+            string key = gateMask + "/" + floorMask + "/" + bk;
             Layer lay;
             if (layerCache.TryGetValue(key, out lay)) return lay;
-            lay = new Layer { GateMask = gateMask, Bridges = bridges, BridgeKey = bk };
+            lay = new Layer { GateMask = gateMask, FloorMask = floorMask, Bridges = bridges, BridgeKey = bk };
             var closed = new ulong[BridgeWords];
             for (int g = 0; g < T.Gates.Count; g++)
                 if (((gateMask >> g) & 1) == 0)
                     foreach (var c in T.Gates[g].Cells) closed[c >> 6] |= 1UL << (c & 63);
+            // FoldingFloor cells are deliberately NEVER added to ClosedCells/closed: they must stay
+            // fully orthogonal to the gate/ray-blocker machinery (plan section 5.1) — a PIT-state
+            // FoldingFloor behaves like ordinary Pit (fly-over, non-walkable), not like a closed gate.
             lay.ClosedCells = closed;
             var walk = new bool[T.N];
             for (int i = 0; i < T.N; i++)
             {
                 char ter = T.Terrain[i];
-                if (!(ter == 'G' || (ter == 'P' && Bit(bridges, i)))) continue;
+                int fi = T.FloorAt[i];
+                bool floorOpenHere = fi >= 0 && ((floorMask >> fi) & 1) != 0;
+                if (!(ter == 'G' || (ter == 'P' && Bit(bridges, i)) || (ter == 'P' && floorOpenHere))) continue;
                 if (Bit(closed, i)) continue;
                 if (T.AltarAt[i] >= 0 || T.DoorAt[i] >= 0) continue;
                 walk[i] = true;
@@ -262,13 +268,25 @@ namespace Escult.ProcGen
         // ------------------------------------------------------------------
         // heuristic (admissible + consistent, see Python heuristic.py)
         // ------------------------------------------------------------------
-        bool[] ComputeReach(bool gatesOpen, int gateMask)
+        // `bridges` (may be null): a permanently-bridged cell is never a lock-blocker,
+        // regardless of its floor-open bit (player correction, 2026-08-17) — exactly like
+        // it's never a lock-blocker in the engine (SetOpen skips it forever). Omitting this
+        // caused a real admissibility bug caught by the differential fuzzer: this relaxation
+        // is cached on (gateMask, floorMask[, bridges]) and has no other way to learn that a
+        // specific floor cell's crossing was already paid for by a BRIDGE rather than a
+        // SACRIFICE, so without the correction it kept charging a phantom +1 lock cost after
+        // the bridge already made the crossing free.
+        bool[] ComputeReach(bool gatesOpen, int gateMask, bool floorsOpen, int floorMask, ulong[] bridges = null)
         {
             var closed = new bool[T.N];
             if (!gatesOpen)
                 for (int g = 0; g < T.Gates.Count; g++)
                     if (((gateMask >> g) & 1) == 0)
                         foreach (var c in T.Gates[g].Cells) closed[c] = true;
+            if (!floorsOpen)
+                for (int f = 0; f < T.FoldingFloors.Count; f++)
+                    if (((floorMask >> f) & 1) == 0)
+                        foreach (var c in T.FoldingFloors[f].Cells) if (!Bit(bridges, c)) closed[c] = true;
             Func<int, bool> passable = c =>
             {
                 char ter = T.Terrain[c];
@@ -305,7 +323,21 @@ namespace Escult.ProcGen
                 if (ter != 'G' && ter != 'P') return false;      // gates relaxed open
                 return T.AltarAt[c] < 0 && T.DoorAt[c] < 0;
             };
-            Func<int, int> weight = c => (T.Terrain[c] == 'P' && !Bit(bridges, c)) ? 1 : 0;
+            // FoldingFloor pit cells stay weight 0 here even now that BRIDGE is legal on them
+            // (player correction, 2026-08-17) — re-examined, not left over by oversight:
+            // SACRIFICE opens every cell of a floor for a single shared soul, so the flat +1
+            // lockLB term in HValue already lower-bounds "at least one more soul is needed
+            // somewhere" whenever a floor blocks the only route. Charging weight 1 PER CELL
+            // here as well — i.e. matching ordinary pit — would double-count against that
+            // same +1 and can overestimate: a 1-cell floor blocking the only corridor would
+            // score pit=1 + lockLB=1 = h=2 against a true remaining cost of 1 (either a single
+            // BRIDGE or a single SACRIFICE solves it), which is INADMISSIBLE. Weight 0 remains
+            // a valid lower bound regardless of which mechanism (SACRIFICE or the now-legal
+            // BRIDGE) actually pays for the crossing — h only ever needs to be <= the true
+            // cost, and 0 <= any nonnegative true per-cell cost. Confirmed empirically: a
+            // heuristic-on run and a Dijkstra (heuristic-off) run on hand-built
+            // bridge-is-the-only-route FoldingFloor test levels agree on min_cost.
+            Func<int, int> weight = c => (T.Terrain[c] == 'P' && !Bit(bridges, c) && T.FloorAt[c] < 0) ? 1 : 0;
             var dq = new LinkedList<int>();
             for (int d = 0; d < T.Doors.Count; d++)
             {
@@ -331,17 +363,22 @@ namespace Escult.ProcGen
         /// <summary>h(state) or -1 for dead (no relaxation reaches a door).</summary>
         int HValue(Layer lay, int girlRegion)
         {
-            if (relaxedReach == null) relaxedReach = ComputeReach(true, 0);
+            if (relaxedReach == null) relaxedReach = ComputeReach(true, 0, true, 0);
             if (!relaxedReach[girlRegion]) return -1;
             var dist = PitDist(lay.Bridges, lay.BridgeKey);
             int pit = INF;
             foreach (var c in lay.Regions[girlRegion]) if (dist[c] < pit) pit = dist[c];
             if (pit >= INF) return -1;
+            // "lockLB": is the door already reachable using only currently-open gates AND
+            // currently-FLOOR (open) FoldingFloors? If not, at least one more SACRIFICE is needed —
+            // a flat +1, same coarse-but-admissible bound gates already used, now covering both
+            // lock kinds (plan section 5.5).
+            string grKey = lay.GateMask + "/" + lay.FloorMask + "/" + lay.BridgeKey;
             bool[] gr;
-            if (!gateReachCache.TryGetValue(lay.GateMask, out gr))
+            if (!gateReachCache.TryGetValue(grKey, out gr))
             {
-                gr = ComputeReach(false, lay.GateMask);
-                gateReachCache[lay.GateMask] = gr;
+                gr = ComputeReach(false, lay.GateMask, false, lay.FloorMask, lay.Bridges);
+                gateReachCache[grKey] = gr;
             }
             return pit + (gr[girlRegion] ? 0 : 1);
         }
@@ -381,7 +418,12 @@ namespace Escult.ProcGen
 
         ulong[] LayerRayUseful(Layer lay)
         {
-            string key = lay.GateMask + "/" + lay.BridgeKey;
+            // Must include FloorMask: lay.Walk[land] now depends on which FoldingFloor
+            // cells are currently open, so a cache keyed on GateMask+bridges alone would
+            // return a stale usefulness bitset for a different floor state (could produce
+            // a false negative — a genuinely useful bridge target masked as not-useful —
+            // which risks the BRIDGE-SEGMENT macro's exactness, not just its performance).
+            string key = lay.GateMask + "/" + lay.FloorMask + "/" + lay.BridgeKey;
             ulong[] u;
             if (layerRayUseful.TryGetValue(key, out u)) return u;
             u = new ulong[BridgeWords];
@@ -416,7 +458,7 @@ namespace Escult.ProcGen
 
         Node Clone(Node s)
         {
-            return new Node { Girl = s.Girl, Cat = s.Cat, CatCell = s.CatCell, GateMask = s.GateMask, Bridges = s.Bridges };
+            return new Node { Girl = s.Girl, Cat = s.Cat, CatCell = s.CatCell, GateMask = s.GateMask, FloorMask = s.FloorMask, Bridges = s.Bridges };
         }
 
         /// <summary>Region reps after bridging `path`, without building the layer
@@ -450,7 +492,7 @@ namespace Escult.ProcGen
             var edges = new List<Edge>();
             var local = new HashSet<string>();
 
-            var lay = GetLayer(s.GateMask, s.Bridges);
+            var lay = GetLayer(s.GateMask, s.FloorMask, s.Bridges);
             var girlCells = lay.Regions[s.Girl];
 
             void AddEdge(Node ns, int cost, List<SolveStep> steps, string altarUsed = null)
@@ -565,21 +607,45 @@ namespace Escult.ProcGen
                     stands.Sort();
 
                     var wired = new ulong[BridgeWords];
+                    var wiredFloor = new ulong[BridgeWords];
                     int ngmask = s.GateMask;
+                    int nfmask = s.FloorMask;
                     foreach (var tg in altar.Targets)
                     {
                         if (tg.StartsWith("d")) continue;         // v1.1: door wiring rejected upstream
                         int gi = T.GateIndex(tg);
-                        if (gi < 0) continue;
-                        ngmask ^= 1 << gi;
-                        foreach (var cell in T.Gates[gi].Cells) wired[cell >> 6] |= 1UL << (cell & 63);
+                        if (gi >= 0)
+                        {
+                            ngmask ^= 1 << gi;
+                            foreach (var cell in T.Gates[gi].Cells) wired[cell >> 6] |= 1UL << (cell & 63);
+                            continue;
+                        }
+                        int fi = T.FloorIndex(tg);
+                        if (fi < 0) continue;
+                        nfmask ^= 1 << fi;
+                        foreach (var cell in T.FoldingFloors[fi].Cells) wiredFloor[cell >> 6] |= 1UL << (cell & 63);
+                    }
+
+                    // Cat-crush check (option (a), plan section 1/5.4): a FoldingFloor wired to this
+                    // altar could sit directly adjacent to its own trigger — filter it out of the
+                    // candidate cat-landing cells exactly like V8 already filters the girl's cells.
+                    // (No-op when this altar has no floor targets.) A cell that's already
+                    // permanently bridged is exempted: SetOpen() skips bridged cells forever now,
+                    // so it's ordinary safe ground with no fold-under risk (player correction,
+                    // 2026-08-17 — mirrors AlterController.AnyoneUnderFoldingFloors' IsCellBridged
+                    // exemption on the engine side).
+                    {
+                        var standsFiltered = new List<int>();
+                        foreach (var x in stands) if (!Bit(wiredFloor, x) || Bit(s.Bridges, x)) standsFiltered.Add(x);
+                        if (standsFiltered.Count == 0) continue;
+                        stands = standsFiltered;
                     }
 
                     var girlStands = new List<int>();
-                    foreach (var y in girlCells) if (!Bit(wired, y)) girlStands.Add(y);
-                    if (girlStands.Count == 0) continue;          // V8: girl has nowhere to stand
+                    foreach (var y in girlCells) if (!Bit(wired, y) && (!Bit(wiredFloor, y) || Bit(s.Bridges, y))) girlStands.Add(y);
+                    if (girlStands.Count == 0) continue;          // V8: girl has nowhere to stand (gate or floor)
 
-                    var nlay = GetLayer(ngmask, s.Bridges);
+                    var nlay = GetLayer(ngmask, nfmask, s.Bridges);
                     bool catDies = souls == 1;
                     var outcomes = new Dictionary<string, Tuple<int, int, Node>>();
                     foreach (var y in girlStands)
@@ -587,7 +653,7 @@ namespace Escult.ProcGen
                         int ngirl = nlay.Comp[y];
                         if (catDies)
                         {
-                            var ns = Clone(s); ns.GateMask = ngmask; ns.Girl = ngirl; ns.Cat = CAT_DEAD; ns.CatCell = -1;
+                            var ns = Clone(s); ns.GateMask = ngmask; ns.FloorMask = nfmask; ns.Girl = ngirl; ns.Cat = CAT_DEAD; ns.CatCell = -1;
                             string ok = ngirl + "/D";
                             if (!outcomes.ContainsKey(ok)) outcomes[ok] = Tuple.Create(y, stands[0], ns);
                         }
@@ -595,7 +661,7 @@ namespace Escult.ProcGen
                         {
                             foreach (var x in stands)
                             {
-                                var ns = Clone(s); ns.GateMask = ngmask; ns.Girl = ngirl;
+                                var ns = Clone(s); ns.GateMask = ngmask; ns.FloorMask = nfmask; ns.Girl = ngirl;
                                 if (nlay.Walk[x]) { ns.Cat = CAT_GROUND; ns.CatCell = nlay.Comp[x]; }
                                 else { ns.Cat = CAT_LIMBO; ns.CatCell = x; }
                                 string ok = ngirl + "/" + ns.Cat + "/" + ns.CatCell;
@@ -630,8 +696,17 @@ namespace Escult.ProcGen
             var layUseful = LayerRayUseful(lay);
             int catRegion = lay.Walk[catCells[0]] ? lay.Comp[catCells[0]] : -1;
 
+            // FoldingFloor cells are bridgeable under the exact same rule as ordinary pit
+            // (player correction, 2026-08-17 — supersedes plan section 5.3's original
+            // "never bridgeable" design): not already bridged, not covered by a closed gate.
+            // The one extra wrinkle vs. ordinary pit is `!lay.Walk[x]`: a currently-OPEN
+            // FoldingFloor cell (FLOOR state) is solid ground, not a pit right now — exactly
+            // mirroring the engine, where CatInteractController.catFacingPit() gates on
+            // hellMap.HasTile (only true in PIT state). For a non-floor pit cell this clause
+            // is always true already (Terrain=='P' && !bridged && !gate-closed ⇒ never in
+            // lay.Walk), so it changes nothing there — the rule really is identical.
             Func<int, bool> bridgeable = x =>
-                T.Terrain[x] == 'P' && !Bit(s.Bridges, x) && !Bit(lay.ClosedCells, x);
+                T.Terrain[x] == 'P' && !Bit(s.Bridges, x) && !Bit(lay.ClosedCells, x) && !lay.Walk[x];
 
             Func<int, bool> useful = t =>
             {
@@ -711,8 +786,9 @@ namespace Escult.ProcGen
                 Bridges = new ulong[BridgeWords]
             };
             for (int g = 0; g < T.Gates.Count; g++) if (!T.Gates[g].InitialClosed) init.GateMask |= 1 << g;
+            for (int f = 0; f < T.FoldingFloors.Count; f++) if (!T.FoldingFloors[f].InitialPit) init.FloorMask |= 1 << f;
 
-            var lay0 = GetLayer(init.GateMask, init.Bridges);
+            var lay0 = GetLayer(init.GateMask, init.FloorMask, init.Bridges);
             if (T.GirlSpawn < 0 || !lay0.Walk[T.GirlSpawn]) { result.Error = "girl spawn is not on a walkable cell"; return result; }
             init.Girl = lay0.Comp[T.GirlSpawn];
             if (init.Cat == CAT_GROUND)
@@ -760,7 +836,7 @@ namespace Escult.ProcGen
                 int h = hCache[u];
                 if (h == -9)
                 {
-                    var layU = GetLayer(nodes[u].GateMask, nodes[u].Bridges);
+                    var layU = GetLayer(nodes[u].GateMask, nodes[u].FloorMask, nodes[u].Bridges);
                     h = HValue(layU, nodes[u].Girl);
                     hCache[u] = h;
                 }
@@ -882,9 +958,23 @@ namespace Escult.ProcGen
                             result.UsedAltars.Add(e.AltarUsed);
                             var altar = T.Altars.Find(x => x.Id == e.AltarUsed);
                             foreach (var tg in altar.Targets)
-                                if (tg.StartsWith("d")) result.UsedDoors.Add(tg); else result.UsedGates.Add(tg);
+                            {
+                                if (tg.StartsWith("d")) { result.UsedDoors.Add(tg); continue; }
+                                if (T.FloorIndex(tg) >= 0) { result.UsedFloors.Add(tg); continue; }
+                                result.UsedGates.Add(tg);
+                            }
                         }
                         if (e.DoorUsed != null) result.UsedDoors.Add(e.DoorUsed);
+                        // A FoldingFloor cell crossed via BRIDGE (player correction, 2026-08-17)
+                        // is just as "relevant" as one crossed via its altar's SACRIFICE — without
+                        // this, V6 would falsely flag a floor as irrelevant/decoy-worthy whenever
+                        // the minimal solution bridges it instead of ever firing its altar.
+                        foreach (var st in e.Steps)
+                        {
+                            if (st.Op != "BRIDGE" || st.Cell < 0) continue;
+                            int fi = T.FloorAt[st.Cell];
+                            if (fi >= 0) result.UsedFloors.Add(T.FoldingFloors[fi].Id);
+                        }
                     }
                 }
 

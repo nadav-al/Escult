@@ -1,0 +1,17 @@
+########################
+#..aaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa.1#
+#..aaaaaaaaaaaaaaaaaa..#
+#@Caaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa.O#
+#..aaaaaaaaaaaaaaaaaa..#
+#..aaaaaaaaaaaaaaaaaa..#
+########################
+
+souls: 9
+1 -> a
+a: initial=PIT

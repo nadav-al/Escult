@@ -22,14 +22,24 @@ def build_level_json(lv, esn_lines, name, tier, seed=0):
               'cells': [[c % lv.W, c // lv.W] for c in g.cells],
               'initialClosed': g.initial_closed,
               'overPit': g.over_pit} for g in lv.gates]
+    # Schema decision (plan section 5.7 reviewer correction #4): floor wiring is
+    # kept as a SEPARATE `floorTargets` field on each altar, not merged into
+    # `targets` — Python's Altar.targets is gate indices only (unlike C#'s flat
+    # string list), so this is the shape that keeps both languages' level.json
+    # output identical for any FoldingFloor-wired level (EscultArtifacts.cs
+    # mirrors this exact shape).
     altars = [{'id': a.id, 'cell': [a.cell % lv.W, a.cell // lv.W],
-               'targets': [lv.gates[t].id for t in a.targets]} for a in lv.altars]
+               'targets': [lv.gates[t].id for t in a.targets],
+               'floorTargets': [lv.floors[t].id for t in a.floor_targets]} for a in lv.altars]
     doors = [{'id': d.id, 'cell': [d.cell % lv.W, d.cell // lv.W]} for d in lv.doors]
+    floors = [{'id': f.id,
+               'cells': [[c % lv.W, c // lv.W] for c in f.cells],
+               'initialPit': f.initial_pit} for f in lv.floors]
     return {
         'version': 1, 'name': name, 'seed': seed, 'tier': tier,
         'bounds': {'w': lv.W, 'h': lv.H},
         'terrain': _terrain_rows(lv),
-        'gates': gates, 'altars': altars, 'doors': doors,
+        'gates': gates, 'altars': altars, 'doors': doors, 'floors': floors,
         'spawns': {'girl': [lv.girl % lv.W, lv.girl // lv.W],
                    'cat': ([lv.cat % lv.W, lv.cat // lv.W] if lv.cat >= 0 else [-1, -1]),
                    'catInLevel': lv.cat >= 0},
@@ -109,7 +119,11 @@ def _manhattan(lv, a, b):
 
 def compute_d_vectors(lv, min_cost, witness):
     slack = lv.souls - min_cost
-    d4 = sum(len(a.targets) for a in lv.altars)
+    # D4/D7 must count floor_targets too, or a FoldingFloor-wired altar's
+    # contribution silently falls through uncounted (plan section 5.7; D5 is
+    # unaffected — it's derived purely from witness SACRIFICE-token counts,
+    # per reviewer correction #5).
+    d4 = sum(len(a.targets) + len(a.floor_targets) for a in lv.altars)
     fire_counts = {}
     for tok in witness:
         m = _SAC_RE.match(tok)
@@ -136,6 +150,9 @@ def compute_d_vectors(lv, min_cost, witness):
         for t in a.targets:
             gate = lv.gates[t]
             dists.append(min(_manhattan(lv, a.cell, c) for c in gate.cells))
+        for t in a.floor_targets:
+            floor = lv.floors[t]
+            dists.append(min(_manhattan(lv, a.cell, c) for c in floor.cells))
     d7 = round(sum(dists) / len(dists)) if dists else 0
     d8 = sum(1 for tok in witness if tok.startswith('THROW_'))
     d9 = _ground_regions(lv)

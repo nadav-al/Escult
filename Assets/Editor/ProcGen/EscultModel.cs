@@ -28,6 +28,19 @@ namespace Escult.ProcGen
         public bool InitialOpen = false;
     }
 
+    /// <summary>
+    /// FoldingFloor (Ruleset section 6.3): altar-wired cell set, always over Pit,
+    /// toggling between PIT (ordinary impassable pit) and FLOOR (free, reversible
+    /// walkable ground). Structurally distinct from Gate on purpose — see plan
+    /// section 3 — so gate-only code paths stay untouched.
+    /// </summary>
+    public class FoldingFloor
+    {
+        public string Id;                       // single lowercase letter, a-z
+        public List<int> Cells = new List<int>();
+        public bool InitialPit = true;           // default PIT (safe-by-default, mirrors Gate.InitialClosed = true)
+    }
+
     public class Topology
     {
         public string Name = "level";
@@ -36,6 +49,7 @@ namespace Escult.ProcGen
         public List<Gate> Gates = new List<Gate>();
         public List<Altar> Altars = new List<Altar>();
         public List<Door> Doors = new List<Door>();
+        public List<FoldingFloor> FoldingFloors = new List<FoldingFloor>();
         public int GirlSpawn = -1;
         public int CatSpawn = -1;               // -1 => girl-only level
         public bool CatInLevel { get { return CatSpawn >= 0; } }
@@ -47,6 +61,7 @@ namespace Escult.ProcGen
         public int[] GateAt;                    // cell -> gate index | -1
         public int[] AltarAt;                   // cell -> altar index | -1
         public int[] DoorAt;                    // cell -> door index | -1
+        public int[] FloorAt;                   // cell -> folding-floor index | -1
 
         public int N { get { return W * H; } }
         public int Idx(int col, int row) { return row * W + col; }
@@ -56,12 +71,14 @@ namespace Escult.ProcGen
 
         public void BuildLookups()
         {
-            GateAt = new int[N]; AltarAt = new int[N]; DoorAt = new int[N];
-            for (int i = 0; i < N; i++) { GateAt[i] = -1; AltarAt[i] = -1; DoorAt[i] = -1; }
+            GateAt = new int[N]; AltarAt = new int[N]; DoorAt = new int[N]; FloorAt = new int[N];
+            for (int i = 0; i < N; i++) { GateAt[i] = -1; AltarAt[i] = -1; DoorAt[i] = -1; FloorAt[i] = -1; }
             for (int g = 0; g < Gates.Count; g++)
                 foreach (var c in Gates[g].Cells) GateAt[c] = g;
             for (int a = 0; a < Altars.Count; a++) AltarAt[Altars[a].Cell] = a;
             for (int d = 0; d < Doors.Count; d++) DoorAt[Doors[d].Cell] = d;
+            for (int f = 0; f < FoldingFloors.Count; f++)
+                foreach (var c in FoldingFloors[f].Cells) FloorAt[c] = f;
         }
 
         public int GateIndex(string id)
@@ -73,6 +90,12 @@ namespace Escult.ProcGen
         public int DoorIndex(string id)
         {
             for (int i = 0; i < Doors.Count; i++) if (Doors[i].Id == id) return i;
+            return -1;
+        }
+
+        public int FloorIndex(string id)
+        {
+            for (int i = 0; i < FoldingFloors.Count; i++) if (FoldingFloors[i].Id == id) return i;
             return -1;
         }
 

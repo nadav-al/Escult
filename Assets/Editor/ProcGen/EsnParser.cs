@@ -10,7 +10,7 @@ namespace Escult.ProcGen
     /// </summary>
     public static class EsnParser
     {
-        const string CanvasGlyphs = "#.~@C=123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const string CanvasGlyphs = "#.~@C=123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
         static bool IsCanvasLine(string line)
         {
@@ -54,6 +54,7 @@ namespace Escult.ProcGen
             var gateCells = new Dictionary<char, List<int>>();
             var doorGlyphs = new List<KeyValuePair<int, bool>>();  // cell, initialOpen — canvas reading order
             var altarCells = new Dictionary<char, int>();
+            var floorCells = new Dictionary<char, List<int>>();
 
             for (int r = 0; r < h; r++)
             {
@@ -96,6 +97,12 @@ namespace Escult.ProcGen
                                 if (altarCells.ContainsKey(ch)) res.Error($"altar '{ch}' appears on more than one cell");
                                 else altarCells[ch] = i;
                             }
+                            else if (ch >= 'a' && ch <= 'z') // FoldingFloor cell — always over Pit
+                            {
+                                t.Terrain[i] = 'P';
+                                if (!floorCells.TryGetValue(ch, out var flist)) { flist = new List<int>(); floorCells[ch] = flist; }
+                                flist.Add(i);
+                            }
                             else // A–Z gate letter (C/O/X already consumed above)
                             {
                                 t.Terrain[i] = 'G'; // corrected later by over=PIT
@@ -118,6 +125,9 @@ namespace Escult.ProcGen
             t.Altars.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             for (int d = 0; d < doorGlyphs.Count; d++)
                 t.Doors.Add(new Door { Id = "d" + (d + 1), Cell = doorGlyphs[d].Key, InitialOpen = doorGlyphs[d].Value });
+            foreach (var kv in floorCells)
+                t.FoldingFloors.Add(new FoldingFloor { Id = kv.Key.ToString(), Cells = kv.Value });
+            t.FoldingFloors.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
 
             ParseLegend(legend, t, res);
 
@@ -162,6 +172,12 @@ namespace Escult.ProcGen
             {
                 if (t.GateIndex(token) >= 0) return token;
                 res.Error($"{context}: gate '{token}' not on canvas");
+                return null;
+            }
+            if (token.Length == 1 && token[0] >= 'a' && token[0] <= 'z')
+            {
+                if (t.FloorIndex(token) >= 0) return token;
+                res.Error($"{context}: folding-floor '{token}' not on canvas");
                 return null;
             }
             res.Error($"{context}: unrecognized reference '{token}'");
@@ -242,6 +258,21 @@ namespace Escult.ProcGen
                         else res.Warn($"gate {key}: unknown attribute '{k}'");
                     });
                 }
+                else if (key.Length == 1 && key[0] >= 'a' && key[0] <= 'z')
+                {
+                    int fi = t.FloorIndex(key);
+                    if (fi < 0) { res.Error($"legend '{key}:': folding-floor '{key}' not on canvas"); continue; }
+                    ParseAttributes(val, res, key, (k, v) =>
+                    {
+                        if (k == "initial")
+                        {
+                            if (v == "PIT") t.FoldingFloors[fi].InitialPit = true;
+                            else if (v == "FLOOR") t.FoldingFloors[fi].InitialPit = false;
+                            else res.Error($"folding-floor {key}: initial must be PIT or FLOOR, got '{v}'");
+                        }
+                        else res.Warn($"folding-floor {key}: unknown attribute '{k}'");
+                    });
+                }
                 else if (key == "X" || key == "O" || (key.Length >= 2 && key[0] == 'd' && char.IsDigit(key[1])))
                 {
                     string id = ResolveRef(key, t, res, $"legend '{key}:'");
@@ -285,6 +316,14 @@ namespace Escult.ProcGen
                 if (a.Targets.Count == 0 && !t.Decoys.Contains(a.Id))
                     res.Warn($"altar {a.Id} has no wiring ('{a.Id} -> ...') and is not a decoy");
 
+            foreach (var f in t.FoldingFloors)
+            {
+                bool wired = false;
+                foreach (var a in t.Altars) if (a.Targets.Contains(f.Id)) { wired = true; break; }
+                if (!wired && !t.Decoys.Contains(f.Id))
+                    res.Warn($"folding-floor {f.Id} has no altar wiring and is not a decoy");
+            }
+
             foreach (var g in t.Gates)
             {
                 // gate cell contiguity is not required by the ruleset, but split gates are usually typos
@@ -317,6 +356,8 @@ namespace Escult.ProcGen
                     sb.AppendLine(a.Id + " -> " + string.Join(", ", a.Targets));
             foreach (var g in t.Gates)
                 sb.AppendLine($"{g.Id}: initial={(g.InitialClosed ? "CLOSED" : "OPEN")}" + (g.OverPit ? " over=PIT" : ""));
+            foreach (var f in t.FoldingFloors)
+                sb.AppendLine($"{f.Id}: initial={(f.InitialPit ? "PIT" : "FLOOR")}");
             foreach (var d in t.Doors)
                 sb.AppendLine($"{d.Id}: initial={(d.InitialOpen ? "OPEN" : "CLOSED")}");
             if (t.Decoys.Count > 0) sb.AppendLine("decoys: " + string.Join(", ", t.Decoys));
@@ -338,6 +379,7 @@ namespace Escult.ProcGen
                 }
             }
             foreach (var g in t.Gates) foreach (var c in g.Cells) rows[t.Row(c)][t.Col(c)] = g.Id[0];
+            foreach (var f in t.FoldingFloors) foreach (var c in f.Cells) rows[t.Row(c)][t.Col(c)] = f.Id[0];
             foreach (var a in t.Altars) rows[t.Row(a.Cell)][t.Col(a.Cell)] = a.Id[0];
             foreach (var d in t.Doors) rows[t.Row(d.Cell)][t.Col(d.Cell)] = d.InitialOpen ? 'O' : 'X';
             if (t.GirlSpawn >= 0) rows[t.Row(t.GirlSpawn)][t.Col(t.GirlSpawn)] = '@';

@@ -1,0 +1,36 @@
+{
+  "minCost": 1,
+  "steps": [
+    {
+      "op": "PICKUP"
+    },
+    {
+      "op": "THROW",
+      "dir": "E"
+    },
+    {
+      "op": "MOVE",
+      "actor": "CAT",
+      "to": [
+        22,
+        3
+      ]
+    },
+    {
+      "op": "SACRIFICE",
+      "altar": "1",
+      "soulsAfter": 8
+    },
+    {
+      "op": "MOVE",
+      "actor": "GIRL",
+      "to": [
+        22,
+        8
+      ]
+    },
+    {
+      "op": "EXIT"
+    }
+  ]
+}
