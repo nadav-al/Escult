@@ -72,12 +72,12 @@ public class CatPickupController : MonoBehaviour
                 throwVelocity = Vector2.down;
                 break;
         }
-        catRigidbody.velocity = throwSpeed * throwVelocity;
+        catRigidbody.linearVelocity = throwSpeed * throwVelocity;
     }
 
     public void Land()
     {
-        catRigidbody.velocity = Vector2.zero;
+        catRigidbody.linearVelocity = Vector2.zero;
         animator.SetBool("CatInAir",false);
         Vector3Int catPos = hell.WorldToCell(transform.position);
         gameObject.layer = Layers.Cat;
@@ -117,7 +117,7 @@ public class CatPickupController : MonoBehaviour
         animator.SetBool("CatInAir",false);
         gameObject.transform.position = playerLoc;
         gameObject.SetActive(true);
-        catRigidbody.velocity = Vector2.zero;
+        catRigidbody.linearVelocity = Vector2.zero;
         gameObject.layer = Layers.Cat;
     }
 

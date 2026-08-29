@@ -41,7 +41,7 @@ public class MovementController : MonoBehaviour
         
         if (!isFocused || gameManager.isImportantAnimationsPlaying())
         {
-            _rigidbody2D.velocity = Vector2.zero;
+            _rigidbody2D.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -87,7 +87,7 @@ public class MovementController : MonoBehaviour
         {
             walkAudio.Stop();
         }
-        _rigidbody2D.velocity = movementSpeed*(newVel.normalized);
+        _rigidbody2D.linearVelocity = movementSpeed*(newVel.normalized);
     }
 
     public void StopMovementSound()
