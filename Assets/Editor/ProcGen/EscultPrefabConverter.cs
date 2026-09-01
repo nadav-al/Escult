@@ -370,7 +370,7 @@ namespace Escult.ProcGen
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab == null) return "ERROR: prefab not found: " + prefabPath;
 
-            var gm = UnityEngine.Object.FindObjectOfType<GameManager>(true);
+            var gm = UnityEngine.Object.FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
             if (gm == null)
                 return "ERROR: no GameManager in the open scene — open Assets/Scenes/SampleScene.unity first.";
 
@@ -869,7 +869,7 @@ namespace Escult.ProcGen
         [MenuItem("Escult/Convert/Insert All Generated Levels Into Open Scene")]
         static void MenuInsertAllIntoScene()
         {
-            var gm = UnityEngine.Object.FindObjectOfType<GameManager>(true);
+            var gm = UnityEngine.Object.FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
             if (gm == null)
             {
                 EditorUtility.DisplayDialog("Escult", "No GameManager in the open scene — open Assets/Scenes/SampleScene.unity first.", "OK");

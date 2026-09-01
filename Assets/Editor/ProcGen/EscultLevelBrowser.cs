@@ -197,7 +197,7 @@ namespace Escult.ProcGen
         /// row's individual "Insert into scene" button.</summary>
         void InsertAllIntoScene()
         {
-            var gm = FindObjectOfType<GameManager>(true);
+            var gm = FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
             if (gm == null)
             {
                 EditorUtility.DisplayDialog("Escult", "No GameManager in the open scene — open Assets/Scenes/SampleScene.unity first.", "OK");
@@ -243,7 +243,7 @@ namespace Escult.ProcGen
         void RebuildSceneSection()
         {
             sceneSection.Clear();
-            var gm = FindObjectOfType<GameManager>(true);
+            var gm = FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
             if (gm == null)
             {
                 sceneSection.Add(new Label("no GameManager in the open scene — open SampleScene to manage the roster")
@@ -288,7 +288,7 @@ namespace Escult.ProcGen
 
         void Reorder(int from, int to)
         {
-            var gm = FindObjectOfType<GameManager>(true);
+            var gm = FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
             if (gm == null) return;
             var so = new SerializedObject(gm);
             var levels = so.FindProperty("levels");
